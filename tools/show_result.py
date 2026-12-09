@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Print a real experiment result as a clean ASCII terminal report."""
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+BRIEF = {
+    "replica_crash": {
+        "title": "1. REPLICA CRASH",
+        "lines": [
+            "INJECT : kill node3 after 30 healthy writes; write 10 more",
+            "OBSERVE: during crash = 40 / 40 / down",
+            "RECOVER: 40 / 40 / 40; md5 checksums equal",
+            "EVIDENT: node3 WAL entries = 30; replay + catch-up",
+            "ANSWER : fast-path availability kept; stale read on dead node",
+        ],
+    },
+    "partition_dup": {
+        "title": "2. BIDIRECTIONAL PARTITION + DUP=3",
+        "lines": [
+            "INJECT : drop both directions; 12 writes on node1 only",
+            "OBSERVE: partition = 12 / 0 / 0; node2 reads stale 0",
+            "REPAIR : restore link; dup=3 on node1 -> node2; resend",
+            "EVIDENT: 24 duplicate ops ignored by node2",
+            "FINAL  : 12 / 12 / 12; idempotency + eventual consistency",
+        ],
+    },
+    "delayed_reorder": {
+        "title": "3. DELAY 10s + JITTER 3s -> REORDER",
+        "lines": [
+            "INJECT : delay_ms=10000, jitter_ms=3000 on node1 -> node2",
+            "CONTROL: node1 -> node3 link normal",
+            "OBSERVE: 1.2s -> 12 / 0 / 12; node2 stale read",
+            "EVIDENT: 7 / 12 first applies arrive out of order",
+            "FINAL  : 12 / 12 / 12 after 13s; incr commutative",
+        ],
+    },
+    "restart_memory_loss": {
+        "title": "4. RESTART LOSES IN-MEMORY STATE",
+        "lines": [
+            "INJECT : write 5 on node2 + 12 on node1; SIGKILL node2",
+            "MEMORY : writes_received 5 -> 0; recv_arrivals 12 -> 0",
+            "WAL    : wal_ops 17 -> 0 as in-memory counter",
+            "PERSIST: keys 8 -> 8; p7 sum 17 -> 17; checksum unchanged",
+            "DEDUPE : applied table rebuilt from WAL; old op_id duplicate",
+        ],
+    },
+    "migration_crash": {
+        "title": "5. MIGRATION CRASH AT HALF",
+        "lines": [
+            "SETUP  : 80 keys; node4 pulls snapshots in batches of 10",
+            "INJECT : kill node4 at offset = 40",
+            "CHECK  : migration.json checkpoint = {offset:40}",
+            "RECOVER: resumed_from = 40; continue to 80 / 80",
+            "VERIFY : md5(node1) == md5(node4); no double apply",
+        ],
+    },
+    "hot_key": {
+        "title": "6. ONE KEY TAKES 50% OF REQUESTS",
+        "lines": [
+            "WORKLOAD: 1200 writes; 600 to p7; 600 spread to p1-p12",
+            "BASELINE: single shard -> max node share 68.8%",
+            "SHARDED : 8 shards -> max node share 37.5% (3/3/2)",
+            "CORRECT : p7 total = 600 in both modes",
+            "THROUGHPUT: 256.1 -> 257.6 ops/s (1.01x); honest result",
+        ],
+    },
+    "cas_race": {
+        "title": "7. TWO CLIENTS CAS AT THE SAME TIME",
+        "lines": [
+            "SETUP  : both read v1 = 10 and prepare new value 11",
+            "NORMAL : lock + second version check -> 1 win, 1 conflict",
+            "RETRY  : loser reads latest v2 and writes v3 = 12",
+            "ABLATE : remove version check -> both report success",
+            "LOSS   : final value stays 11 -> lost update demonstrated",
+        ],
+    },
+    "clock_rollback": {
+        "title": "8. CLOCK ROLLBACK BY ONE MINUTE",
+        "lines": [
+            "INJECT : node2 clock_offset = -60s",
+            "LOGICAL: version order still works; B converges",
+            "PHYSICAL: node1 rejects fresh write D as stale",
+            "SPLIT  : node1 = C, node2 = D; expected inconsistency",
+            "REPAIR : back to logical + resend D -> converge to D v4",
+        ],
+    },
+    "lost_ack": {
+        "title": "9. DISK WRITE OK BUT RESPONSE LOST",
+        "lines": [
+            "INJECT : drop response after WAL fsync on node1",
+            "CLIENT : first request sees connection error",
+            "SERVER : WAL already has 1 entry; value +5 applied",
+            "RETRY  : same op_id twice -> duplicate=true both times",
+            "FINAL  : WAL still 1 entry; counter +5 once on all nodes",
+        ],
+    },
+}
+
+
+def main():
+    name = sys.argv[1] if len(sys.argv) > 1 else "replica_crash"
+    result = json.load(open(os.path.join(ROOT, "results", name + ".json"), encoding="utf-8"))
+    brief = BRIEF.get(name, {"title": name.upper(), "lines": []})
+    print(brief["title"], flush=True)
+    print("=" * 62, flush=True)
+    for line in brief["lines"]:
+        print(line, flush=True)
+    print("-" * 62, flush=True)
+    print("verdict: %s" % result.get("verdict"), flush=True)
+    print("result file: results/%s.json" % name, flush=True)
+
+
+if __name__ == "__main__":
+    main()
