@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PPT 构建工具：16:9 深色科技风，所有配图仅使用真实截图。"""
+"""PPT 构建工具：简洁可爱风（奶油底色 + 马卡龙配色 + 大圆角），配图只用真实截图。"""
 import os
 
 from PIL import Image
@@ -10,17 +10,20 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Emu, Inches, Pt
 
 W, H = Inches(13.333), Inches(7.5)
-BG = RGBColor(0x0B, 0x12, 0x20)
-PANEL = RGBColor(0x11, 0x1A, 0x2E)
-PANEL2 = RGBColor(0x0D, 0x15, 0x26)
-LINE = RGBColor(0x23, 0x32, 0x4D)
-TEXT = RGBColor(0xE7, 0xF0, 0xFF)
-MUTED = RGBColor(0x8F, 0xA3, 0xC4)
-ACCENT = RGBColor(0x38, 0xBD, 0xF8)
-GREEN = RGBColor(0x34, 0xD3, 0x99)
-AMBER = RGBColor(0xFB, 0xBF, 0x24)
-RED = RGBColor(0xF8, 0x71, 0x71)
-PURPLE = RGBColor(0xA7, 0x8B, 0xFA)
+
+# 简洁可爱风配色：奶油白底 + 马卡龙点缀 + 暖灰文字
+BG = RGBColor(0xFF, 0xF9, 0xF5)
+PANEL = RGBColor(0xFF, 0xFF, 0xFF)
+PANEL2 = RGBColor(0xFF, 0xF2, 0xE9)
+LINE = RGBColor(0xF3, 0xDD, 0xD2)
+TEXT = RGBColor(0x4A, 0x3B, 0x36)
+MUTED = RGBColor(0xA0, 0x8C, 0x83)
+ACCENT = RGBColor(0xFF, 0x8A, 0x9B)
+GREEN = RGBColor(0x5F, 0xC5, 0xA0)
+AMBER = RGBColor(0xF5, 0xB9, 0x42)
+RED = RGBColor(0xFF, 0x7A, 0x7A)
+PURPLE = RGBColor(0xB3, 0x9A, 0xE8)
+BLUE = RGBColor(0x7E, 0xC8, 0xE3)
 MONO = "Consolas"
 FONT = "微软雅黑"
 
@@ -38,10 +41,18 @@ def slide(prs):
     r.fill.solid()
     r.fill.fore_color.rgb = BG
     r.line.fill.background()
+    # 右下角几颗淡淡的马卡龙圆点，轻装饰不抢内容
+    for i, (cx, cy, cr, col) in enumerate([
+        (12.55, 6.55, 0.30, RGBColor(0xFF, 0xE2, 0xE7)),
+        (12.95, 6.80, 0.22, RGBColor(0xE2, 0xF5, 0xEC)),
+        (12.30, 6.95, 0.16, RGBColor(0xFF, 0xF0, 0xD6)),
+    ]):
+        d = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(cx), Inches(cy), Inches(cr), Inches(cr))
+        d.fill.solid(); d.fill.fore_color.rgb = col; d.line.fill.background()
     return s
 
 
-def rect(s, x, y, w, h, fill=PANEL, line=LINE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.08):
+def rect(s, x, y, w, h, fill=PANEL, line=LINE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.18):
     sh = s.shapes.add_shape(shape, x, y, w, h)
     sh.fill.solid()
     sh.fill.fore_color.rgb = fill
@@ -49,7 +60,7 @@ def rect(s, x, y, w, h, fill=PANEL, line=LINE, shape=MSO_SHAPE.ROUNDED_RECTANGLE
         sh.line.fill.background()
     else:
         sh.line.color.rgb = line
-        sh.line.width = Pt(0.75)
+        sh.line.width = Pt(0.9)
     if shape == MSO_SHAPE.ROUNDED_RECTANGLE:
         try:
             sh.adjustments[0] = radius
@@ -81,20 +92,23 @@ def text(s, x, y, w, h, content, size=16, color=TEXT, bold=False, font=FONT,
 
 
 def header(s, page, kicker, title, subtitle=None):
-    rect(s, Inches(0.55), Inches(0.30), Inches(0.06), Inches(0.62),
-         fill=ACCENT, line=None, shape=MSO_SHAPE.RECTANGLE)
-    text(s, Inches(0.75), Inches(0.26), Inches(9.6), Inches(0.3), kicker,
+    # 圆润的小色条 + 小圆点
+    rect(s, Inches(0.55), Inches(0.32), Inches(0.12), Inches(0.58),
+         fill=ACCENT, line=None, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+    dot = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(0.55), Inches(0.95), Inches(0.12), Inches(0.12))
+    dot.fill.solid(); dot.fill.fore_color.rgb = AMBER; dot.line.fill.background()
+    text(s, Inches(0.82), Inches(0.28), Inches(9.6), Inches(0.3), kicker,
          size=10.5, color=MUTED, spacing=1.0)
-    text(s, Inches(0.75), Inches(0.47), Inches(11.9), Inches(0.55), title,
-         size=25, color=TEXT, bold=True, spacing=1.0)
+    text(s, Inches(0.82), Inches(0.48), Inches(11.6), Inches(0.55), title,
+         size=24, color=TEXT, bold=True, spacing=1.0)
     if subtitle:
-        text(s, Inches(0.78), Inches(1.02), Inches(11.8), Inches(0.3), subtitle,
+        text(s, Inches(0.85), Inches(1.02), Inches(11.8), Inches(0.3), subtitle,
              size=11.5, color=MUTED)
-    line = rect(s, Inches(0.55), Inches(1.28), Inches(12.2), Emu(9525),
+    line = rect(s, Inches(0.55), Inches(1.30), Inches(12.2), Emu(9525),
                 fill=LINE, line=None, shape=MSO_SHAPE.RECTANGLE)
-    text(s, Inches(11.6), Inches(7.10), Inches(1.2), Inches(0.25), "%d / 18" % page,
+    text(s, Inches(11.4), Inches(7.08), Inches(1.4), Inches(0.25), "%d / 18" % page,
          size=9.5, color=MUTED, align=PP_ALIGN.RIGHT)
-    text(s, Inches(0.55), Inches(7.10), Inches(8.5), Inches(0.25),
+    text(s, Inches(0.6), Inches(7.08), Inches(8.5), Inches(0.25),
          "Leaderboard-KV · 分布式系统课程实验 · 选题 3（游戏排行榜）",
          size=9, color=MUTED)
 
@@ -134,7 +148,7 @@ def image(s, path, x, y, max_w, max_h, border=LINE, caption=None):
     pic = s.shapes.add_picture(path, x, y, width=w, height=h)
     try:
         pic.line.color.rgb = border
-        pic.line.width = Pt(0.75)
+        pic.line.width = Pt(1.2)
     except Exception:
         pass
     if caption:
@@ -144,7 +158,7 @@ def image(s, path, x, y, max_w, max_h, border=LINE, caption=None):
 
 
 def table(s, data, x, y, w, col_ratios, row_h=Inches(0.34), font_size=10.5,
-          header_size=10.5, header_fill=RGBColor(0x17, 0x26, 0x40)):
+          header_size=10.5, header_fill=RGBColor(0xFF, 0xE4, 0xE9)):
     rows, cols = len(data), len(data[0])
     shp = s.shapes.add_table(rows, cols, x, y, w, int(row_h * rows))
     tbl = shp.table
@@ -164,7 +178,7 @@ def table(s, data, x, y, w, col_ratios, row_h=Inches(0.34), font_size=10.5,
             if i == 0:
                 cell.fill.fore_color.rgb = header_fill
             else:
-                cell.fill.fore_color.rgb = PANEL2 if i % 2 else RGBColor(0x0A, 0x13, 0x24)
+                cell.fill.fore_color.rgb = PANEL if i % 2 else PANEL2
             tf = cell.text_frame
             tf.word_wrap = True
             p = tf.paragraphs[0]
@@ -174,22 +188,22 @@ def table(s, data, x, y, w, col_ratios, row_h=Inches(0.34), font_size=10.5,
                 run.font.name = FONT
                 run.font.size = Pt(header_size if i == 0 else font_size)
                 run.font.bold = i == 0
-                run.font.color.rgb = MUTED if i == 0 else TEXT
+                run.font.color.rgb = TEXT if i == 0 else TEXT
     return tbl
 
 
 def codebox(s, x, y, w, h, code, title=None, size=10):
-    rect(s, x, y, w, h, fill=RGBColor(0x06, 0x0B, 0x14), line=LINE, radius=0.04)
+    rect(s, x, y, w, h, fill=RGBColor(0xFF, 0xF4, 0xEC), line=LINE, radius=0.12)
     if title:
         text(s, x + Inches(0.18), y + Inches(0.10), w - Inches(0.3), Inches(0.25),
              title, size=9.5, color=MUTED, font=MONO)
     text(s, x + Inches(0.18), y + Inches(0.38), w - Inches(0.3), h - Inches(0.45),
-         code, size=size, color=RGBColor(0xB6, 0xC8, 0xE6), font=MONO,
+         code, size=size, color=RGBColor(0x6A, 0x52, 0x4B), font=MONO,
          spacing=1.18)
 
 
 def tag(s, x, y, w, h, label, color=GREEN, fill=None):
-    box = rect(s, x, y, w, h, fill=fill or RGBColor(0x0A, 0x13, 0x24), line=color, radius=0.2)
+    box = rect(s, x, y, w, h, fill=fill or RGBColor(0xFF, 0xFF, 0xFF), line=color, radius=0.35)
     text(s, x, y, w, h, label, size=10, color=color, bold=True,
          align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
     return box

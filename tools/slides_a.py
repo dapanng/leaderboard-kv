@@ -84,7 +84,7 @@ def s2_scenario(prs):
         text(s, x + Inches(0.25), y + Inches(0.58), Inches(5.35), Inches(1.4), body,
              size=11, color=TEXT, spacing=1.32)
     rect(s, Inches(0.6), Inches(6.35), Inches(12.15), Inches(0.55),
-         fill=RGBColor(0x14, 0x23, 0x3D), line=LINE)
+         fill=RGBColor(0xFF, 0xE4, 0xE9), line=LINE)
     text(s, Inches(0.85), Inches(6.46), Inches(11.7), Inches(0.35),
          "取舍核心：不为全局强一致买单——排行榜要的是“最终算对 + 热点不压死单机”，不是每次写都跨节点同步。",
          size=12, color=AMBER, bold=True)
