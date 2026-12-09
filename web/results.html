@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>实验场景结果 · Leaderboard-KV</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="crest">SCNU<br>华师</div>
+      <div>
+        <div class="kicker">华南师范大学 · 分布式系统课程实验 · 真实运行结果</div>
+        <h1 id="title">实验场景</h1>
+        <div class="sub" id="meta">--</div>
+      </div>
+    </div>
+    <div class="live">
+      <span class="verdict" id="verdict">--</span>
+      <a class="back" href="/">← 返回实验总览</a>
+    </div>
+  </header>
+
+  <section class="rgrid">
+    <div class="panel">
+      <h3>预测（实验前）</h3>
+      <div id="prediction"></div>
+      <h3 style="margin-top:16px">注入的故障</h3>
+      <div id="injections"></div>
+      <h3 style="margin-top:16px">关键观测值</h3>
+      <div class="metric-grid" id="metrics"></div>
+      <div class="pre" id="metricsRaw" style="margin-top:12px;color:#8fa3c4"></div>
+    </div>
+    <div class="panel">
+      <h3>实测图表</h3>
+      <canvas id="chart"></canvas>
+      <div class="tag" id="chartNote" style="margin-top:6px"></div>
+      <h3 style="margin-top:16px">保证（哪项被违反 / 为何仍正确）</h3>
+      <div id="guarantees"></div>
+      <h3 style="margin-top:16px">结论</h3>
+      <div class="pre" id="conclusion"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h3>执行过程（真实步骤与观测）</h3>
+    <table class="steps">
+      <thead><tr><th style="width:34%">动作</th><th>观测结果</th></tr></thead>
+      <tbody id="steps"></tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h3>节点原始日志（实验结束时的 ring buffer）</h3>
+    <div class="term" id="logs"></div>
+  </section>
+
+  <footer>
+    <span>结果文件：results/<span id="fname">--</span>.json · 页面数据直接来自该文件，无手工填充</span>
+    <span>Leaderboard-KV · 3 副本异步复制实验平台</span>
+  </footer>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const name = params.get("name") || "";
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = String(text);
+  return e;
+}
+function pretty(v) { return JSON.stringify(v, null, 2); }
+
+function pickMetrics(m) {
+  const out = [];
+  const interesting = [
+    ["converged", "是否收敛"], ["checksums_equal", "校验和一致"], ["sums_after_recovery", "恢复后副本分数"],
+    ["sums_during_delay", "延迟窗口内分数"], ["sums_after_delay", "延迟到齐分数"], ["persistent_kept", "持久态保留"], ["volatile_lost", "内存态丢失"], ["dedup_table_rebuilt", "去重表重建"],
+    ["duplicates_ignored_by_node2", "去重忽略份数"], ["out_of_order_first_applies", "乱序首应用"],
+    ["baseline", "基线（单分片）"], ["sharded", "8 分片"], ["speedup", "吞吐倍率"],
+    ["normal_final", "正常 CAS 终值"], ["ablate_final", "删除比较终值"],
+    ["diverged", "分歧"], ["converged", "收敛"], ["wal_entries", "WAL 条数"],
+    ["counter_final", "计数终值"], ["total_keys", "总 key 数"], ["crash_offset", "宕机时 offset"],
+    ["resumed_from", "续传起点"]
+  ];
+  const seen = new Set();
+  for (const [k, label] of interesting) {
+    if (k in (m || {}) && !seen.has(k)) {
+      let v = m[k];
+      if (typeof v === "object" && v !== null) {
+        if (k === "baseline" || k === "sharded") v = v.ops_per_sec + " ops/s";
+        else v = pretty(v);
+      }
+      out.push([label, v]);
+      seen.add(k);
+    }
+  }
+  if (!out.length) {
+    Object.keys(m || {}).filter(k => typeof m[k] !== "object").slice(0, 8)
+      .forEach(k => out.push([k, m[k]]));
+  }
+  return out.slice(0, 8);
+}
+
+function drawChart(chart) {
+  const cv = document.getElementById("chart");
+  const note = document.getElementById("chartNote");
+  if (!chart) {
+    cv.style.display = "none";
+    note.textContent = "本场景以表格观测为主（无图表数据）";
+    return;
+  }
+  note.textContent = chart.title || "";
+  let labels = (chart.labels || []).slice();
+  let series = (chart.series || []).map(s => ({name: s.name, values: (s.values || []).slice()}));
+  const LIMIT = 16;
+  if (labels.length > LIMIT) {
+    const start = labels.length - LIMIT;
+    labels = labels.slice(start);
+    series = series.map(s => ({name: s.name, values: s.values.slice(start)}));
+  }
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth || 760, H = 250;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+  const padL = 48, padR = 16, padT = 24, padB = 40;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const colors = ["#38bdf8", "#fbbf24", "#34d399", "#f87171"];
+  let maxV = 1;
+  series.forEach(s => s.values.forEach(v => { if (typeof v === "number") maxV = Math.max(maxV, v); }));
+  maxV = maxV * 1.15;
+  ctx.strokeStyle = "#23324d"; ctx.fillStyle = "#8fa3c4";
+  ctx.font = "11px 'Microsoft YaHei UI', sans-serif";
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + plotH * i / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+    const val = maxV * (1 - i / 4);
+    ctx.fillText(val >= 100 ? Math.round(val) : val.toFixed(1), 8, y + 4);
+  }
+  const n = Math.max(1, labels.length);
+  const groupW = plotW / n;
+  if (chart.type === "bar") {
+    const sw = Math.min(26, groupW / (series.length + 1.5));
+    series.forEach((s, si) => {
+      s.values.forEach((v, i) => {
+        if (typeof v !== "number") return;
+        const x = padL + groupW * (i + 0.5) - (series.length * sw) / 2 + si * sw;
+        const h = plotH * (v / maxV);
+        ctx.fillStyle = colors[si % colors.length];
+        ctx.fillRect(x, padT + plotH - h, sw - 3, h);
+      });
+    });
+  } else {
+    series.forEach((s, si) => {
+      ctx.strokeStyle = colors[si % colors.length];
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      let started = false;
+      s.values.forEach((v, i) => {
+        if (typeof v !== "number") return;
+        const x = padL + groupW * (i + 0.5);
+        const y = padT + plotH - plotH * (v / maxV);
+        if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+      });
+      ctx.stroke();
+      ctx.fillStyle = colors[si % colors.length];
+      s.values.forEach((v, i) => {
+        if (typeof v !== "number") return;
+        const x = padL + groupW * (i + 0.5);
+        const y = padT + plotH - plotH * (v / maxV);
+        ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+      });
+    });
+  }
+  ctx.fillStyle = "#8fa3c4";
+  labels.forEach((l, i) => {
+    if (n > 8 && i % 3 !== 0 && i !== labels.length - 1) return;
+    const x = padL + groupW * (i + 0.5);
+    ctx.save();
+    ctx.translate(x, H - 14);
+    ctx.textAlign = "center";
+    ctx.fillText(String(l).slice(0, 14), 0, 0);
+    ctx.restore();
+  });
+  let lx = padL;
+  series.forEach((s, si) => {
+    ctx.fillStyle = colors[si % colors.length];
+    ctx.fillRect(lx, 8, 10, 10);
+    ctx.fillStyle = "#c6d5ee";
+    ctx.fillText(s.name, lx + 15, 17);
+    lx += 24 + ctx.measureText(s.name).width;
+  });
+}
+
+async function load() {
+  const r = await fetch("/api/results/" + name, {cache: "no-store"});
+  const d = await r.json();
+  document.getElementById("title").textContent = d.title || name;
+  document.getElementById("meta").textContent = "完成时间 " + (d.finished_at || "--") +
+    " · 结果文件 results/" + name + ".json";
+  document.getElementById("fname").textContent = name;
+  const v = document.getElementById("verdict");
+  v.textContent = d.verdict || "--";
+  v.className = "verdict " + (d.verdict || "");
+  const pred = document.getElementById("prediction");
+  (d.prediction || []).forEach(p => pred.appendChild(el("div", "item", p)));
+  const inj = document.getElementById("injections");
+  (d.injections || []).forEach(i => {
+    const div = el("div", "item inject");
+    div.textContent = (typeof i === "string" ? i : JSON.stringify(i));
+    inj.appendChild(div);
+  });
+  const mg = document.getElementById("metrics");
+  pickMetrics(d.metrics || {}).forEach(([k, val]) => {
+    const c = el("div", "metric");
+    c.appendChild(el("label", null, k));
+    c.appendChild(el("b", null, val));
+    mg.appendChild(c);
+  });
+  document.getElementById("metricsRaw").textContent = pretty(d.metrics || {}).slice(0, 1400);
+  const g = document.getElementById("guarantees");
+  (d.guarantees || []).forEach(x => {
+    const row = el("div", "gline");
+    const st = el("span", "gstatus " + String(x.status || "").split("（")[0], x.status || "");
+    const why = el("span", null, (x.name || "") + " — " + (x.why || ""));
+    row.appendChild(st); row.appendChild(why); g.appendChild(row);
+  });
+  document.getElementById("conclusion").textContent = d.conclusion || "";
+  const steps = document.getElementById("steps");
+  (d.steps || []).forEach((s, i) => {
+    const tr = el("tr");
+    tr.appendChild(el("td", null, (i + 1) + ". " + (s.action || "")));
+    const td = el("td");
+    td.appendChild(el("div", "obs", typeof s.observed === "string" ? s.observed : pretty(s.observed)));
+    tr.appendChild(td);
+    steps.appendChild(tr);
+  });
+  const logs = document.getElementById("logs");
+  (d.logs || []).slice(-20).forEach(l => logs.appendChild(el("div", null, l)));
+  drawChart(d.chart);
+}
+load();
+</script>
+</body>
+</html>
