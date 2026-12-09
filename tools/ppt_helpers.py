@@ -92,7 +92,7 @@ def header(s, page, kicker, title, subtitle=None):
              size=11.5, color=MUTED)
     line = rect(s, Inches(0.55), Inches(1.28), Inches(12.2), Emu(9525),
                 fill=LINE, line=None, shape=MSO_SHAPE.RECTANGLE)
-    text(s, Inches(11.6), Inches(7.10), Inches(1.2), Inches(0.25), "%d / 17" % page,
+    text(s, Inches(11.6), Inches(7.10), Inches(1.2), Inches(0.25), "%d / 18" % page,
          size=9.5, color=MUTED, align=PP_ALIGN.RIGHT)
     text(s, Inches(0.55), Inches(7.10), Inches(8.5), Inches(0.25),
          "Leaderboard-KV · 分布式系统课程实验 · 选题 3（游戏排行榜）",

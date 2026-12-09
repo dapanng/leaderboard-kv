@@ -31,7 +31,7 @@ http://127.0.0.1:9000
 
 ```bash
 pip install -r requirements.txt
-python tools/build_ppt.py                # slides/Leaderboard-KV-报告.pptx（17 页）
+python tools/build_ppt.py                # slides/Leaderboard-KV-报告.pptx（18 页）
 python tools/build_report_docx.py        # docs/Leaderboard-KV-实验报告.docx
 ```
 
@@ -48,7 +48,7 @@ scen_consistency.py      场景七~九：CAS、时钟回拨、响应丢失
 experiments/run_all.py   一键跑全部场景
 web/                     仪表盘页面（纯前端，无外部依赖）
 results/                 9 份真实结果 JSON + summary
-screenshots/             真实截图（Chrome headless）及幻灯片裁图
+screenshots/             真实截图（终端 / VS Code / Chrome headless）及幻灯片裁图
 slides/                  17 页报告 PPT（含演讲者备注）
 docs/                    实验报告（md/docx/pdf）、演讲稿、典型问题回答
 tools/                   PPT/DOCX 生成脚本
@@ -121,8 +121,8 @@ tools/                   PPT/DOCX 生成脚本
 ## 交付物
 
 - `docs/实验报告.md` / `docs/Leaderboard-KV-实验报告.docx` / `.pdf`：完整报告（真实数据 + 踩坑记录 + 截图）
-- `slides/Leaderboard-KV-报告.pptx`：17 页，含真实截图与演讲者备注
-- `slides/Leaderboard-KV-详细版.pptx`：26 页详细版（本地保留，内嵌 5:06 演示视频，因 GitHub 单文件 100MB 限制未随仓库上传）
+- `slides/Leaderboard-KV-报告.pptx`：18 页，原风格 + 详细可照读文字 + 真实终端/VS Code 截图 + 演讲者备注
+- `slides/Leaderboard-KV-详细版.pptx`：26 页详细版（本地保留，内嵌 5:06 演示视频，因 GitHub 单文件 100MB 限制未随仓库上传；截图已替换为真实终端截图）
 - `docs/演讲稿.md`：逐页讲稿
 - `docs/典型问题回答.md`：课程六问 + 逐页预期追问
 - `results/`、`screenshots/`：可复核的原始结果与真实截屏

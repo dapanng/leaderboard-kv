@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 17 页 PPT：python tools/build_ppt.py"""
+"""生成 18 页 PPT：python tools/build_ppt.py"""
 import os
 import sys
 
@@ -29,9 +29,10 @@ def main():
     slides_b.s12_migration(prs)
     slides_b.s13_hot(prs)
     slides_b.s14_cas(prs)
-    slides_b.s15_clock_ack(prs)
-    slides_b.s16_qa(prs)
-    slides_b.s17_summary(prs)
+    slides_b.s15_clock(prs)
+    slides_b.s16_lost_ack(prs)
+    slides_b.s17_qa(prs)
+    slides_b.s18_summary(prs)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     prs.save(OUT)
     print("saved:", OUT, "slides:", len(prs.slides))
