@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">实验四 · 两个客户端同时 CAS</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">PASS · 正常终值 12 / 对照组 11</text>
+<rect x="40" y="60" width="210" height="90" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="54" y="84" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">客户端 A</text>
+<text x="54" y="105" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">读到 v1 = 10</text>
+<text x="54" y="122.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">准备写 11</text>
+<rect x="40" y="190" width="210" height="90" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="54" y="214" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">客户端 B</text>
+<text x="54" y="235" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">读到 v1 = 10</text>
+<text x="54" y="252.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">准备写 11</text>
+<line x1="250" y1="105" x2="350" y2="145" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<line x1="250" y1="235" x2="350" y2="195" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="350" y="120" width="280" height="110" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="364" y="144" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#B85C45" text-anchor="start" font-weight="700">node1 的锁</text>
+<text x="364" y="164" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">再次比较 cur_ver == expected</text>
+<text x="364" y="181.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">相等 → 提交；不等 → 409 冲突</text>
+<rect x="366" y="216" width="30" height="0"/><line x1="630" y1="150" x2="700" y2="105" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<line x1="630" y1="200" x2="700" y2="235" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="700" y="55" width="300" height="95" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="714" y="79" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#2F7D63" text-anchor="start" font-weight="700">A 成功：v2 = 11</text>
+<text x="714" y="100" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">锁内比较通过，提交</text>
+<text x="714" y="117.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">返回成功</text>
+<rect x="700" y="180" width="300" height="95" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="714" y="204" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#B85C45" text-anchor="start" font-weight="700">B 冲突：409</text>
+<text x="714" y="225" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">没有写入，不覆盖 A</text>
+<text x="714" y="242.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">重读最新版本</text>
+<line x1="850" y1="275" x2="850" y2="318" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<rect x="700" y="320" width="300" height="62" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="714" y="344" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#2F7D63" text-anchor="start" font-weight="700">B 重试：v3 = 12</text>
+<text x="714" y="364" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">两次 +1 都生效，终值 12</text>
+<rect x="40" y="320" width="610" height="62" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="54" y="344" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#B85C45" text-anchor="start" font-weight="700">对照组：删掉这次比较</text>
+<text x="54" y="364" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">A、B 都返回成功，终值仍是 11 → 两次 +1 只生效一次（丢失更新）</text>
+</svg>

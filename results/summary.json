@@ -1,0 +1,47 @@
+[
+  {
+    "name": "replica_crash",
+    "verdict": "PASS",
+    "conclusion": "3 副本中 1 个 crash-stop：写不中断，宕机副本恢复后自动追平，三副本 md5 校验和一致"
+  },
+  {
+    "name": "partition_dup",
+    "verdict": "PASS",
+    "conclusion": "分区期间两端分歧、客户端读到旧值；恢复后 node2 忽略 24 份重复，最终三副本收敛到 12"
+  },
+  {
+    "name": "delayed_reorder",
+    "verdict": "PASS",
+    "conclusion": "node1→node2 注入 10s 延迟 + 3s 抖动，1.2s 时 node2 读到旧值；12 条首应用中 10 条乱序，到齐后三副本 12/12/12"
+  },
+  {
+    "name": "restart_memory_loss",
+    "verdict": "PASS",
+    "conclusion": "node2 SIGKILL 后内存计数与到达日志清零；WAL 回放重建 key/值/版本与 applied 表，checksum 与 p7 总分不变，同 op_id 重试仍为 duplicate"
+  },
+  {
+    "name": "migration_crash",
+    "verdict": "PASS",
+    "conclusion": "node4 迁到 40/80 个 key 时被杀，重启从断点 offset=40 续传，最终 80 个 key，校验和一致"
+  },
+  {
+    "name": "hot_key",
+    "verdict": "PASS",
+    "conclusion": "50% 流量集中到 p7：单分片时 node1 承担 68.8% 的写、吞吐 256.5 ops/s；8 分片后最大节点占比 37.5%、吞吐 251.2 ops/s（0.98x），p7 总分两种模式都准确等于 600"
+  },
+  {
+    "name": "cas_race",
+    "verdict": "PASS",
+    "conclusion": "正常路径下并发 CAS 1 成功 1 冲突，重试后 12；删掉版本比较后两个都报成功，最终仍是 11（丢失一次 +1）"
+  },
+  {
+    "name": "clock_rollback",
+    "verdict": "PASS",
+    "conclusion": "回拨的 node2 写入在逻辑模式下正常生效；切成纯物理时钟后，node1 认为 D 比自己的 C 旧而拒绝，两端出现分歧；切回逻辑版本并补拉后收敛"
+  },
+  {
+    "name": "lost_ack",
+    "verdict": "PASS",
+    "conclusion": "第一次请求连接被断开，但 node1 已 fsync 1 条 WAL；用同一 op_id 重试两次均返回 duplicate，计数只 +5 一次，三副本 p7 总分均为 5"
+  }
+]

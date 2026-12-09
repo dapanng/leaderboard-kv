@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">一张图看懂 Leaderboard-KV</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">3 副本 · 2 条写路径 · 1 个实验仪表盘</text>
+<rect x="40" y="168" width="160" height="78" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="54" y="192" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#B85C45" text-anchor="start" font-weight="700">客户端</text>
+<text x="54" y="213" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">任一节点均可写</text>
+<text x="54" y="230.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">带 op_id 发请求</text>
+<line x1="200" y1="207" x2="330" y2="207" stroke="#E8725C" stroke-width="2.4" marker-end="url(#ac)"/>
+<rect x="330" y="112" width="190" height="150" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="344" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node1 · 7001</text>
+<text x="344" y="157" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">快速协调者 · CAS</text>
+<text x="344" y="174.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">全量分片</text>
+<text x="344" y="192.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">WAL + applied</text>
+<rect x="560" y="112" width="190" height="150" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="574" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node2 · 7002</text>
+<text x="574" y="157" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">对等副本 · WAL</text>
+<text x="574" y="174.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">全量分片</text>
+<text x="574" y="192.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">WAL + applied</text>
+<rect x="790" y="112" width="190" height="150" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="804" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node3 · 7003</text>
+<text x="804" y="157" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">对等副本 · 可被 kill</text>
+<text x="804" y="174.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">全量分片</text>
+<text x="804" y="192.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">WAL + applied</text>
+<line x1="520" y1="187" x2="558" y2="187" stroke="#58A98C" stroke-width="2.2" marker-end="url(#am)"/>
+<line x1="750" y1="187" x2="788" y2="187" stroke="#58A98C" stroke-width="2.2" marker-end="url(#am)"/>
+<text x="520" y="92" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#2F7D63" text-anchor="start" font-weight="700">异步复制（不阻塞客户端）</text>
+<text x="356" y="72" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="start" font-weight="700">读本地 · 允许旧读</text>
+<text x="586" y="72" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#2F7D63" text-anchor="start" font-weight="700">op_id 去重</text>
+<text x="816" y="72" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#2F7D63" text-anchor="start" font-weight="700">resend 补差集</text>
+<rect x="300" y="310" width="650" height="84" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="314" y="334" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#2F7D63" text-anchor="start" font-weight="700">dashboard 9000 · 实验基础设施</text>
+<text x="314" y="355" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">拉起 / 杀死进程 · 注入 drop / dup / delay / jitter / clock</text>
+<text x="314" y="371.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">执行 7 个场景 · 落盘 results/*.json · 展示真实状态</text>
+<line x1="625" y1="308" x2="625" y2="264" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<rect x="980" y="112" width="180" height="150" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="994" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#B85C45" text-anchor="start" font-weight="700">两条写路径</text>
+<text x="994" y="157" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">快路径：1 节点确认</text>
+<text x="994" y="174.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">安全路径：2/3 quorum</text>
+<text x="994" y="192.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">关键 key 用 CAS</text>
+<line x1="960" y1="187" x2="976" y2="187" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<text x="40" y="282" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">为什么多写者：热点 key 下 leader 仍是单点瓶颈；分区时少数派也能写。代价是副本读可能滞后。</text>
+<text x="40" y="302" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">三条保命机制：WAL 先落盘 · 版本 (version, writer) 决定新旧 · op_id 让重复只生效一次。</text>
+</svg>

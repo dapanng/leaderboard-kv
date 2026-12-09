@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaderboard-KV 图解课：设计原理 · 产物 · 九个实验</title>
+<style>
+  :root{
+    --ink:#3C3A35; --muted:#6B6156; --faint:#9A8F83;
+    --coral:#E8725C; --coral-d:#B85C45; --coral-bg:#FFEDE5; --coral-bd:#F0C9BC;
+    --mint:#58A98C; --mint-d:#2F7D63; --mint-bg:#E8F3EE; --mint-bd:#BFDCCF;
+    --card:#FFFFFF; --line:#EADFD2; --cream:#FFF9F2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#EFE3D5;color:var(--ink);
+       font-family:"Microsoft YaHei","PingFang SC",sans-serif;line-height:1.75;}
+  main{max-width:1200px;margin:26px auto;background:var(--cream);border-radius:26px;
+       padding:46px 54px 36px;box-shadow:0 18px 50px rgba(96,74,52,.12);}
+  h1,h2,h3{font-family:"幼圆","YouYuan","Microsoft YaHei",sans-serif;margin:0;}
+  h1{font-size:34px;letter-spacing:.5px}
+  h2{font-size:23px;margin:0 0 10px}
+  h3{font-size:17px;margin:0 0 6px}
+  p{margin:8px 0;color:var(--muted);font-size:14.5px}
+  a{color:var(--coral-d);text-decoration:none}
+  .kicker{color:var(--coral-d);font-weight:700;font-size:13px;letter-spacing:1px}
+  .lead{background:var(--coral-bg);border:1px solid var(--coral-bd);border-radius:16px;
+        padding:16px 20px;font-size:16px;color:var(--coral-d);font-weight:700;margin:18px 0}
+  .lead span{color:var(--muted);font-weight:400;font-size:13px;display:block;margin-top:4px}
+  nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 26px}
+  nav a{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;
+        font-size:12.5px;color:var(--ink)}
+  nav a:hover{border-color:var(--coral-bd);color:var(--coral-d)}
+  section{margin:34px 0 0}
+  .sec-head{display:flex;align-items:baseline;gap:12px;border-bottom:2px solid var(--line);
+            padding-bottom:10px;margin-bottom:14px}
+  .sec-no{font-family:"幼圆",sans-serif;font-size:22px;color:var(--coral);font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 13px}
+  .card .tag{display:inline-block;background:var(--mint-bg);border:1px solid var(--mint-bd);
+             color:var(--mint-d);border-radius:999px;font-size:11px;font-weight:700;
+             padding:2px 9px;margin-bottom:8px}
+  .card h3{font-size:16px}
+  .card p{font-size:12.5px;margin:4px 0;line-height:1.65}
+  .diagram{background:#FFFDF9;border:1px solid var(--line);border-radius:18px;
+           padding:10px;margin:16px 0 8px;overflow:hidden}
+  .diagram svg{width:100%;height:auto;display:block}
+  figcaption{font-size:12px;color:var(--faint);margin:6px 4px 0}
+  .exp{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px 30px;margin-top:22px}
+  .exp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .pill{background:var(--mint-bg);border:1px solid var(--mint-bd);color:var(--mint-d);
+        border-radius:999px;font-size:12px;font-weight:700;padding:4px 12px;white-space:nowrap}
+  .pill.coral{background:var(--coral-bg);border-color:var(--coral-bd);color:var(--coral-d)}
+  .plain{font-size:16px;font-weight:700;color:var(--coral-d);background:var(--coral-bg);
+         border:1px solid var(--coral-bd);border-radius:14px;padding:12px 16px;margin:12px 0}
+  .two{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:start}
+  .two h3{color:var(--ink);font-size:15px;margin:10px 0 4px}
+  ul{margin:6px 0 0 18px;padding:0}
+  li{font-size:13.5px;color:var(--muted);margin:4px 0}
+  li b{color:var(--ink)}
+  .nums{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px}
+  .num{background:var(--mint-bg);border:1px solid var(--mint-bd);border-radius:12px;
+       padding:8px 12px;min-width:92px}
+  .num strong{display:block;font-family:"幼圆",sans-serif;font-size:19px;color:var(--mint-d);line-height:1.2}
+  .num span{font-size:10.5px;color:var(--muted)}
+  .num.coral{background:var(--coral-bg);border-color:var(--coral-bd)}
+  .num.coral strong{color:var(--coral-d)}
+  .take{background:var(--mint-bg);border:1px solid var(--mint-bd);border-radius:14px;
+        padding:12px 16px;margin-top:14px;font-size:13px;color:var(--mint-d)}
+  .take b{color:var(--mint-d)}
+  .warn{background:var(--coral-bg);border-color:var(--coral-bd);color:var(--coral-d)}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  th{background:var(--mint-bg);color:var(--mint-d);font-size:12.5px;font-weight:700}
+  td:first-child{font-weight:700;color:var(--ink);white-space:nowrap}
+  .code{font-family:Consolas,monospace;font-size:11.5px;color:var(--coral-d)}
+  .chain{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:16px}
+  .chain div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+  .chain b{display:block;font-size:13.5px;color:var(--ink)}
+  .chain span{font-size:11px;color:var(--muted)}
+  footer{border-top:1px solid var(--line);margin-top:36px;padding-top:16px;font-size:12px;color:var(--faint)}
+  @media (max-width:900px){
+    main{padding:26px 20px;margin:10px}
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .two{grid-template-columns:1fr}
+    .chain{grid-template-columns:repeat(2,1fr)}
+    h1{font-size:27px}
+  }
+  @media print{
+    body{background:#fff}
+    main{box-shadow:none;margin:0;max-width:none;padding:0}
+    nav{display:none}
+    .grid{grid-template-columns:repeat(4,1fr)}
+    .two{grid-template-columns:1.15fr .85fr}
+    .chain{grid-template-columns:repeat(7,1fr)}
+    .diagram,.chain{page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="kicker">LEADERBOARD-KV · 选题 3 · 图解复习课</div>
+    <h1>三本账、两条路、八个窗口：把九个实验讲成七个故事</h1>
+    <p>这份材料不重复 PPT，而是用生活化比喻帮你把「为什么这样设计」和「每个实验到底在证明什么」串起来。先看每节的一句话，再看图，最后背关键数字。</p>
+    <div class="lead">整份设计只围绕一句话：<br>「名次可以晚一点到，但分数不能少一分、也不能多算一分。」
+      <span>允许副本读旧值；绝不允许已确认的写丢失、重复计数、覆盖别人的加分、永久分歧。</span></div>
+  </header>
+
+  <nav>
+    <a href="#principles">设计原理</a>
+    <a href="#artifacts">设计产物</a>
+    <a href="#exp1">实验一 宕机</a>
+    <a href="#exp2">实验二 分区+重复</a>
+    <a href="#exp3">实验三 乱序</a>
+    <a href="#exp4">实验四 重启</a>
+    <a href="#exp5">实验五 迁移</a>
+    <a href="#exp6">实验六 热点</a>
+    <a href="#exp7">实验七 CAS</a>
+    <a href="#exp8">实验八 时钟</a>
+    <a href="#exp9">实验九 丢响应</a>
+    <a href="#exp2">实验二 分区</a>
+    <a href="#exp3">实验三 热点</a>
+    <a href="#exp4">实验四 CAS</a>
+    <a href="#exp5">实验五 时钟</a>
+    <a href="#exp6">实验六 丢响应</a>
+    <a href="#exp7">实验七 迁移</a>
+    <a href="#chain">七场戏的串法</a>
+  </nav>
+
+  <section id="principles">
+    <div class="sec-head"><span class="sec-no">01</span><h2>设计原理：先懂八个关键词</h2></div>
+    <p>系统不是「上了一个共识协议就完事」，而是按排行榜的负载做的取舍：写多读少、允许短时旧读、热点集中。下面八个词，就是整套设计的骨架。</p>
+    <div class="grid">
+      <div class="card"><span class="tag">WAL</span><h3>先写日记，再干活</h3>
+        <p>每次修改先把操作写进本地 WAL 并 fsync，落盘成功才应用、才回客户端。断电或重启就照着日记回放。</p></div>
+      <div class="card"><span class="tag">3 副本</span><h3>三本账，任何一本都能记</h3>
+        <p>三个对等进程各存全量分片，没有 leader；谁收到写都能处理，避免单 leader 在热点下成为瓶颈。</p></div>
+      <div class="card"><span class="tag">两条路</span><h3>自己记完就回 / 两人记完才回</h3>
+        <p>快路径只等本地 fsync（写成功=1 个节点落盘）；安全路径同步等第二个副本，2/3 quorum，留给关键 key。</p></div>
+      <div class="card"><span class="tag">op_id</span><h3>每笔操作一个流水号</h3>
+        <p>应用前先查 applied 表；同一个 op_id 再来，直接返回 duplicate=true，不会扣两次、加两次。</p></div>
+      <div class="card"><span class="tag">version</span><h3>修改序号 + 谁改的</h3>
+        <p>每个写带 (version, writer)；version 是逻辑自增，同版本用 writer 破平；set 拒收旧版本，不看墙钟。</p></div>
+      <div class="card"><span class="tag">8 分片</span><h3>热门窗口拆成八个</h3>
+        <p>p7 拆成 lb:p7:0..7；写按 shard 轮转、按 shard%3 选节点；读排行把 8 个分片相加。</p></div>
+      <div class="card"><span class="tag">CAS</span><h3>检票口再核对一次</h3>
+        <p>先读版本，提交时在锁内再比较 cur_ver == expected；相等才提交，不等返回冲突；这一行才是提交点。</p></div>
+      <div class="card"><span class="tag">真故障</span><h3>不是 if-else 打印</h3>
+        <p>kill 是真操作操作系统进程；drop/dup/delay/jitter 作用在真实 HTTP 复制路径；时钟偏移真的改节点时间。</p></div>
+    </div>
+
+    <div class="diagram"><svg xmlns="http://www.w3.org/2000/svg"   viewBox="0 0 1200 420" style="width:100%;height:auto">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">一张图看懂 Leaderboard-KV</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">3 副本 · 2 条写路径 · 1 个实验仪表盘</text>
+<rect x="40" y="168" width="160" height="78" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="54" y="192" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#B85C45" text-anchor="start" font-weight="700">客户端</text>
+<text x="54" y="213" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">任一节点均可写</text>
+<text x="54" y="230.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">带 op_id 发请求</text>
+<line x1="200" y1="207" x2="330" y2="207" stroke="#E8725C" stroke-width="2.4" marker-end="url(#ac)"/>
+<rect x="330" y="112" width="190" height="150" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="344" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node1 · 7001</text>
+<text x="344" y="157" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">快速协调者 · CAS</text>
+<text x="344" y="174.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">全量分片</text>
+<text x="344" y="192.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">WAL + applied</text>
+<rect x="560" y="112" width="190" height="150" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="574" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node2 · 7002</text>
+<text x="574" y="157" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">对等副本 · WAL</text>
+<text x="574" y="174.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">全量分片</text>
+<text x="574" y="192.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">WAL + applied</text>
+<rect x="790" y="112" width="190" height="150" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="804" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node3 · 7003</text>
+<text x="804" y="157" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">对等副本 · 可被 kill</text>
+<text x="804" y="174.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">全量分片</text>
+<text x="804" y="192.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">WAL + applied</text>
+<line x1="520" y1="187" x2="558" y2="187" stroke="#58A98C" stroke-width="2.2" marker-end="url(#am)"/>
+<line x1="750" y1="187" x2="788" y2="187" stroke="#58A98C" stroke-width="2.2" marker-end="url(#am)"/>
+<text x="520" y="92" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#2F7D63" text-anchor="start" font-weight="700">异步复制（不阻塞客户端）</text>
+<text x="356" y="72" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="start" font-weight="700">读本地 · 允许旧读</text>
+<text x="586" y="72" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#2F7D63" text-anchor="start" font-weight="700">op_id 去重</text>
+<text x="816" y="72" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#2F7D63" text-anchor="start" font-weight="700">resend 补差集</text>
+<rect x="300" y="310" width="650" height="84" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="314" y="334" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#2F7D63" text-anchor="start" font-weight="700">dashboard 9000 · 实验基础设施</text>
+<text x="314" y="355" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">拉起 / 杀死进程 · 注入 drop / dup / delay / jitter / clock</text>
+<text x="314" y="371.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">执行 9 个场景 · 落盘 results/*.json · 展示真实状态</text>
+<line x1="625" y1="308" x2="625" y2="264" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<rect x="980" y="112" width="180" height="150" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="994" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#B85C45" text-anchor="start" font-weight="700">两条写路径</text>
+<text x="994" y="157" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">快路径：1 节点确认</text>
+<text x="994" y="174.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">安全路径：2/3 quorum</text>
+<text x="994" y="192.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">关键 key 用 CAS</text>
+<line x1="960" y1="187" x2="976" y2="187" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<text x="40" y="282" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">为什么多写者：热点 key 下 leader 仍是单点瓶颈；分区时少数派也能写。代价是副本读可能滞后。</text>
+<text x="40" y="302" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">三条保命机制：WAL 先落盘 · 版本 (version, writer) 决定新旧 · op_id 让重复只生效一次。</text>
+</svg>
+</div>
+    <figcaption>总图：客户端写任意节点 → 本地 WAL fsync → 异步复制；9000 只做实验编排，不碰业务数据路径。</figcaption>
+  </section>
+
+  <section id="artifacts">
+    <div class="sec-head"><span class="sec-no">02</span><h2>设计产物：每个文件负责哪块戏</h2></div>
+    <p>「产物」不只是代码，还包括可复现的实验、真实截图、结果 JSON 和讲解材料。下面这张表就是你的仓库地图。</p>
+    <table>
+      <tr><th>产物</th><th>是什么</th><th>你怎么用</th></tr>
+      <tr><td>node.py</td><td>单节点 KV：WAL、复制、去重、CAS、分片求和、迁移</td><td>讲设计时指代码：版本比较 <span class="code">node.py:104</span>、去重 <span class="code">:112</span>、CAS 提交点 <span class="code">:431</span>、迁移 <span class="code">:250</span></td></tr>
+      <tr><td>dashboard.py</td><td>9000 端口：拉起/杀死进程、注入故障、跑场景、写结果</td><td>现场演示的总控台；业务数据路径仍是 7001–7003</td></tr>
+      <tr><td>scen_faults.py</td><td>实验一~四：副本宕机；分区+重复；延迟乱序；重启丢内存态</td><td>看每场戏的预测、注入参数与判定</td></tr>
+      <tr><td>scen_bench.py</td><td>实验六：1200 次写、50% 热点、单分片 vs 8 分片</td><td>复跑热点压测，核对 68.8% → 37.5%</td></tr>
+      <tr><td>scen_consistency.py</td><td>实验七、八、九：双 CAS、时钟回拨、响应丢失</td><td>看消融开关 <span class="code">ablate_cas_check</span> 与物理/逻辑模式</td></tr>
+      <tr><td>scen_migration.py</td><td>实验五：80 个 key 分批迁移，40/80 时 kill，断点续传</td><td>看 <span class="code">migration.json</span> 断点与 <span class="code">resumed_from</span></td></tr>
+      <tr><td>experiments/run_all.py</td><td>一键依次执行 9 个场景</td><td><span class="code">python experiments/run_all.py</span></td></tr>
+      <tr><td>results/*.json</td><td>7 份原始结果 + summary：预测、注入、观测、保证矩阵</td><td>答辩时打开任意一份，数字都能对上</td></tr>
+      <tr><td>screenshots/</td><td>Chrome 实拍仪表盘与每场景裁图</td><td>PPT 里的实验页就是这些真实页面</td></tr>
+      <tr><td>docs/</td><td>实验报告 md/docx、演讲稿、典型问题、本图解课</td><td>写报告、背讲解、赛前复习</td></tr>
+      <tr><td>slides/</td><td>24 页详细版 PPT（结尾嵌入 5:06 演示视频）</td><td>现场讲解主材料</td></tr>
+    </table>
+  </section>
+  <section id="exp1">
+    <div class="exp">
+      <div class="exp-top"><span class="kicker">实验一 · replica_crash</span><span class="pill">PASS · 40/40/40 · md5 一致</span></div>
+      <h2>少一个人也能营业，他回来会自己补账</h2>
+      <div class="plain">原理：三个副本是三个抄账的人。宕机一个，另外两个继续接写；他重启后先回放自己的日记，再向同学补抄缺的几笔。</div>
+      <div class="diagram"><svg xmlns="http://www.w3.org/2000/svg"   viewBox="0 0 1200 420" style="width:100%;height:auto">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">实验一 · 副本突然宕机</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">PASS · 40 / 40 / 40 · md5 一致</text>
+<rect x="40" y="150" width="150" height="78" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="54" y="174" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#B85C45" text-anchor="start" font-weight="700">客户端</text>
+<text x="54" y="195" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">不停写</text>
+<text x="54" y="212.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">每次 +1</text>
+<line x1="190" y1="189" x2="250" y2="189" stroke="#E8725C" stroke-width="2.2" marker-end="url(#ac)"/>
+<rect x="250" y="80" width="200" height="100" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="264" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node1 · 7001</text>
+<text x="264" y="125" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">存活 · 继续接收写</text>
+<text x="264" y="142.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">WAL + fsync</text>
+<rect x="500" y="80" width="200" height="100" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="514" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node2 · 7002</text>
+<text x="514" y="125" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">存活 · 继续接收写</text>
+<text x="514" y="142.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">WAL + fsync</text>
+<rect x="750" y="80" width="200" height="100" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="764" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#B85C45" text-anchor="start" font-weight="700">node3 · 7003</text>
+<text x="764" y="125" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">被 kill：crash-stop</text>
+<text x="764" y="142.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">宕机期间不可读</text>
+<line x1="450" y1="130" x2="498" y2="130" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<line x1="700" y1="130" x2="748" y2="130" stroke="#C0392B" stroke-width="2" marker-end="url(#ar)" stroke-dasharray="6 4"/>
+<text x="700" y="110" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#C0392B" text-anchor="start" font-weight="700">复制失败</text>
+<circle cx="910" cy="96" r="16" fill="#FFFFFF" stroke="#C0392B" stroke-width="2"/><path d="M903,89 L917,103 M917,89 L903,103" stroke="#C0392B" stroke-width="2.4"/><line x1="850" y1="180" x2="850" y2="260" stroke="#58A98C" stroke-width="2" marker-end="url(#am)" stroke-dasharray="6 4"/>
+<rect x="760" y="262" width="250" height="90" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="774" y="286" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#2F7D63" text-anchor="start" font-weight="700">node3 重启</text>
+<text x="774" y="307" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">先回放本地 WAL 30 条</text>
+<text x="774" y="324.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">再补拉宕机窗口 10 条</text>
+<path d="M760,306 Q705.0,346.0 650,306" fill="none" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<text x="600" y="354" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#2F7D63" text-anchor="middle" font-weight="700">自动追平，无需人工拷数据</text>
+<rect x="40" y="262" width="320" height="90" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="54" y="286" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">宕机期间</text>
+<text x="54" y="307" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">node1 = 40   node2 = 40</text>
+<text x="54" y="324.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">node3 = down（不可读）</text>
+<rect x="390" y="262" width="320" height="34" rx="17.0" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1"/>
+<text x="550.0" y="283.32" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#2F7D63" text-anchor="middle" font-weight="700">恢复后：40 / 40 / 40</text>
+<text x="390" y="318" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#6B6156" text-anchor="start">三副本 md5 校验和一致</text>
+<text x="390" y="340" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#6B6156" text-anchor="start">node3 WAL 共 30 条</text>
+<rect x="960" y="188" width="190" height="34" rx="17.0" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1"/>
+<text x="1055.0" y="209.32" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#B85C45" text-anchor="middle" font-weight="700">写不中断</text>
+<text x="960" y="236" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">快路径只等本地 fsync</text>
+<text x="960" y="252" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">降级的是宕机副本的读</text>
+</svg>
+</div>
+      <figcaption>健康期写 30 次 → kill node3 → 宕机窗口再写 10 次 → node3 重启回放 + 补拉 → 40/40/40。</figcaption>
+      <div class="two">
+        <div>
+          <h3>图里发生了什么</h3>
+          <ul>
+            <li><b>健康期：</b>写 30 次，三副本都同步到 30 分；每笔写先各自 WAL fsync。</li>
+            <li><b>kill node3：</b>node1/node2 继续接写 10 次；发往 node3 的复制消息失败。node3 宕机期间不可读。</li>
+            <li><b>宕机期间：</b>node1 = 40，node2 = 40，node3 = down。降级的是宕机副本的读，不是写。</li>
+            <li><b>重启：</b>node3 的 WAL 有 30 条，先回放本地；再向对端补拉宕机窗口的 10 个 op，追到 40。</li>
+            <li><b>结果：</b>40/40/40，三副本 md5 一致；node1 的写没有被中断，也没有丢。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>关键数字</h3>
+          <div class="nums">
+            <div class="num"><strong>30</strong><span>健康期写</span></div>
+            <div class="num coral"><strong>10</strong><span>宕机窗口写</span></div>
+            <div class="num"><strong>40</strong><span>恢复后总分</span></div>
+            <div class="num"><strong>30</strong><span>node3 WAL 条</span></div>
+          </div>
+          <h3>一句话记住</h3>
+          <p>快路径的可用性成立：写只等本地 fsync；已确认的写在另外两份副本上仍持久。但如果两个以上副本同时宕机，只剩一份，持久性会降级——当前没有自动切安全路径，这是局限。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="exp2">
+    <div class="exp">
+      <div class="exp-top"><span class="kicker">实验二 · partition_dup</span><span class="pill">PASS · 最终 12/12/12</span></div>
+      <h2>断网时各记各的，恢复后重复只算一次、乱序不影响总和</h2>
+      <div class="plain">原理：分区期间允许两边暂时不一致；恢复后用流水号丢掉重复，用可交换的 +1 抵消乱序，再补差集追平。</div>
+      <div class="diagram"><svg xmlns="http://www.w3.org/2000/svg"   viewBox="0 0 1200 420" style="width:100%;height:auto">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">实验二 · 双向分区 + 消息重复 3 份</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">PASS · 最终 12 / 12 / 12</text>
+<rect x="40" y="80" width="220" height="120" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="54" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#B85C45" text-anchor="start" font-weight="700">node1（少数派）</text>
+<text x="54" y="125" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">分区期间继续写</text>
+<text x="54" y="142.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">p7 总分 = 12</text>
+<rect x="430" y="80" width="220" height="120" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="444" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node2（多数派）</text>
+<text x="444" y="125" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">读自己的本地数据</text>
+<text x="444" y="142.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">p7 总分 = 0（旧值）</text>
+<rect x="430" y="214" width="220" height="96" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="444" y="238" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node3（多数派）</text>
+<text x="444" y="259" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">读自己的本地数据</text>
+<text x="444" y="276.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">p7 总分 = 0</text>
+<line x1="260" y1="140" x2="428" y2="140" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)" stroke-dasharray="7 5"/>
+<text x="344" y="126" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="middle" font-weight="700">双向 drop</text>
+<path d="M340,90 L352,106 L340,122 L352,138 L340,154 L352,170" stroke="#C0392B" stroke-width="2.4" fill="none"/><text x="344" y="246" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="middle" font-weight="700">两端各说各话</text>
+<text x="344" y="264" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="middle">强一致被预期内违反</text>
+<line x1="150" y1="200" x2="150" y2="238" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="40" y="240" width="220" height="66" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="54" y="264" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">客户端写 12 次</text>
+<text x="54" y="285" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">全部落在 node1</text>
+<text x="40" y="322" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13.5" fill="#2F7D63" text-anchor="start" font-weight="700">恢复链路后</text>
+<rect x="40" y="334" width="1120" height="1" rx="0" fill="#EADFD2" stroke="#EADFD2" stroke-width="1"/>
+<rect x="40" y="342" width="150" height="30" rx="15.0" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1"/>
+<text x="115.0" y="360.78" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="middle" font-weight="700">每条复制 ×3 份</text>
+<text x="205" y="361" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#6B6156" text-anchor="start">→ 36 次到达 → 首应用 12 次 + 重复 24 次被 applied 表忽略</text>
+<rect x="40" y="382" width="150" height="30" rx="15.0" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1"/>
+<text x="115.0" y="400.78" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="middle" font-weight="700">delay 10s + jitter 3s</text>
+<text x="205" y="401" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#6B6156" text-anchor="start">→ 12 条首应用里 11 条乱序（版本序列 2→10→3→9…），总和仍是 12</text>
+<rect x="680" y="80" width="480" height="250" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="694" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#2F7D63" text-anchor="start" font-weight="700">最终收敛</text>
+<text x="694" y="125" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">node1 = 12   node2 = 12   node3 = 12</text>
+<text x="694" y="142.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">重复只生效一次：24 份 duplicate 被忽略</text>
+<text x="694" y="160.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">乱序不影响 incr：+1 可交换，谁先到都一样</text>
+<text x="694" y="177.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">node3 正常链路 1.2s 追平（对照组）</text>
+<text x="694" y="195.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">修复：resend 补差集，不拒绝服务</text>
+</svg>
+</div>
+      <figcaption>node1 与 node2/3 双向断开 → node1 独写 12 次 → 恢复后每条复制 3 份、延迟 10 秒、抖动 3 秒 → 最终 12/12/12。</figcaption>
+      <div class="two">
+        <div>
+          <h3>图里发生了什么</h3>
+          <ul>
+            <li><b>分区期间：</b>12 次写全落在 node1；node1 = 12，node2/node3 = 0。客户端从 node2 读到旧值 0——场景允许。</li>
+            <li><b>重复三份：</b>恢复后 node1→node2 每条复制发 3 份，共 36 次到达；首应用 12 次，其余 24 份被 applied 表按 op_id 丢掉。</li>
+            <li><b>延迟乱序：</b>每条延迟 10 秒 + 最多 3 秒抖动；12 条首应用里有 11 条乱序（版本序列 2→10→3→9…）。</li>
+            <li><b>为什么总和还对：</b>incr 是可交换的，先 +1 后 +1 与顺序无关；set 才会用版本拒绝旧值。</li>
+            <li><b>对照组：</b>node3 走正常链路，1.2 秒追平；说明慢的是被注入的链路，不是全网。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>关键数字</h3>
+          <div class="nums">
+            <div class="num coral"><strong>12 / 0</strong><span>分区中 node1/node2</span></div>
+            <div class="num"><strong>24</strong><span>重复被忽略</span></div>
+            <div class="num"><strong>11/12</strong><span>首应用乱序</span></div>
+            <div class="num"><strong>12/12/12</strong><span>最终收敛</span></div>
+          </div>
+          <h3>一句话记住</h3>
+          <p>分区期间强一致被预期内违反；PASS 指预测与观测一致、降级可解释、修复成立。这里同时验证了：op_id 去重、incr 可交换、resend 补差集。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="exp3">
+    <div class="exp">
+      <div class="exp-top"><span class="kicker">实验六 · hot_key</span><span class="pill">PASS · p7 总分 600 = 600</span></div>
+      <h2>把一个热门窗口拆成八个，但店里只有一台打印机</h2>
+      <div class="plain">原理：50% 的写都找 p7，就把 p7 拆成 8 个分片键，按 shard%3 分给三个节点；读排行时把 8 个分片加起来。</div>
+      <div class="diagram"><svg xmlns="http://www.w3.org/2000/svg"   viewBox="0 0 1200 420" style="width:100%;height:auto">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">实验六 · 单 key 占 50% 请求：热点分片</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">PASS · p7 总分 600 = 600</text>
+<rect x="40" y="66" width="520" height="210" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="54" y="90" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">单分片：p7 全部写到一个 key</text>
+<rect x="64" y="110" width="110" height="52" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="119.0" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#B85C45" text-anchor="middle" font-weight="700">p7</text>
+<text x="119.0" y="156" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">50% 写</text>
+<line x1="174" y1="136" x2="214" y2="136" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="214" y="110" width="150" height="52" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="289.0" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3C3A35" text-anchor="middle" font-weight="700">lb:p7</text>
+<text x="289.0" y="156" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">1 个分片</text>
+<line x1="364" y1="136" x2="404" y2="136" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="404" y="110" width="130" height="52" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="469.0" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#B85C45" text-anchor="middle" font-weight="700">node1</text>
+<text x="469.0" y="156" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">承载 68.8%</text>
+<text x="64" y="184" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">600 次热点写全压在 node1，其他写再分给三节点</text>
+<rect x="64" y="206" width="150" height="52" rx="10" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="139" y="226" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#B85C45" text-anchor="middle" font-weight="700">68.8%</text>
+<text x="139" y="248" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">node1 写占比</text>
+<rect x="226" y="206" width="150" height="52" rx="10" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="301" y="226" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#B85C45" text-anchor="middle" font-weight="700">18.8%</text>
+<text x="301" y="248" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">node2 写占比</text>
+<rect x="388" y="206" width="150" height="52" rx="10" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="463" y="226" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#B85C45" text-anchor="middle" font-weight="700">12.5%</text>
+<text x="463" y="248" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">node3 写占比</text>
+<rect x="640" y="66" width="520" height="210" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="654" y="90" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">8 分片：同一个玩家拆成 8 个 key</text>
+<rect x="664" y="110" width="110" height="52" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="719.0" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#2F7D63" text-anchor="middle" font-weight="700">p7</text>
+<text x="719.0" y="156" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">50% 写</text>
+<line x1="774" y1="136" x2="800" y2="136" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<rect x="800" y="96" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="826" y="120" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S0</text>
+<rect x="862" y="96" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="888" y="120" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S1</text>
+<rect x="924" y="96" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="950" y="120" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S2</text>
+<rect x="986" y="96" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="1012" y="120" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S3</text>
+<rect x="800" y="144" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="826" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S4</text>
+<rect x="862" y="144" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="888" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S5</text>
+<rect x="924" y="144" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="950" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S6</text>
+<rect x="986" y="144" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="1012" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S7</text>
+<text x="800" y="186" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">shard i → 节点 (i mod 3)+1：3 / 3 / 2</text>
+<rect x="664" y="206" width="150" height="52" rx="10" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="739" y="226" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#2F7D63" text-anchor="middle" font-weight="700">37.5%</text>
+<text x="739" y="248" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">node1 写占比</text>
+<rect x="826" y="206" width="150" height="52" rx="10" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="901" y="226" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#2F7D63" text-anchor="middle" font-weight="700">37.5%</text>
+<text x="901" y="248" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">node2 写占比</text>
+<rect x="988" y="206" width="150" height="52" rx="10" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="1063" y="226" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#2F7D63" text-anchor="middle" font-weight="700">25.0%</text>
+<text x="1063" y="248" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">node3 写占比</text>
+<rect x="40" y="296" width="1120" height="100" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="54" y="320" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#B85C45" text-anchor="start" font-weight="700">收益与边界</text>
+<text x="54" y="339.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">最大节点占比 68.8% → 37.5%，p7 总分两种模式都精确 600（分片读聚合不丢不重）</text>
+<text x="54" y="356.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">吞吐 256.1 → 257.6 ops/s（1.01×）：三进程共用一块磁盘，fsync 串行</text>
+<text x="54" y="372.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">分片改善的是负载分布，不是单机 I/O 上限；独立磁盘的真实集群才可能兑现吞吐</text>
+</svg>
+</div>
+      <figcaption>1200 次写、600 次打 p7、600 次排除 p7；单分片 vs 8 分片的节点写占比与 p7 总分。</figcaption>
+      <div class="two">
+        <div>
+          <h3>图里发生了什么</h3>
+          <ul>
+            <li><b>单分片：</b>p7 全部写一个 key，node1 承担 68.8%，node2 18.8%，node3 12.5%。</li>
+            <li><b>8 分片：</b>p7 拆成 S0–S7，按 shard%3 落到三个节点，占比变成 37.5 / 37.5 / 25。</li>
+            <li><b>为什么 node3 只有 25%：</b>8 = 3×2 + 2，分片分布天然是 3/3/2，不是 bug。</li>
+            <li><b>计数正确：</b>两种模式 p7 总分都精确 600；读 8 个分片求和，没有丢也没有重。</li>
+            <li><b>吞吐没有提升：</b>256.1 → 257.6 ops/s（1.01×）；三个进程共用一块磁盘，fsync 串行。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>关键数字</h3>
+          <div class="nums">
+            <div class="num coral"><strong>68.8%</strong><span>单分片最大节点</span></div>
+            <div class="num"><strong>37.5%</strong><span>8 分片最大节点</span></div>
+            <div class="num"><strong>600</strong><span>两种模式 p7 总分</span></div>
+            <div class="num coral"><strong>1.01×</strong><span>吞吐比</span></div>
+          </div>
+          <h3>一句话记住</h3>
+          <p>分片改善的是负载分布，不是单机 I/O 上限。这是本次唯一如实保留的负结果；换到独立磁盘的真实集群，分布优势才可能转化为吞吐。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="exp4">
+    <div class="exp">
+      <div class="exp-top"><span class="kicker">实验七 · cas_race</span><span class="pill">PASS · 正常 12 / 对照组 11</span></div>
+      <h2>两个人同时改同一张票，检票口只放一个</h2>
+      <div class="plain">原理：A、B 都读到 v1=10、都想写 11；服务端在锁内再比较一次版本，只有一个能提交，另一个冲突后重试。</div>
+      <div class="diagram"><svg xmlns="http://www.w3.org/2000/svg"   viewBox="0 0 1200 420" style="width:100%;height:auto">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">实验七 · 两个客户端同时 CAS</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">PASS · 正常终值 12 / 对照组 11</text>
+<rect x="40" y="60" width="210" height="90" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="54" y="84" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">客户端 A</text>
+<text x="54" y="105" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">读到 v1 = 10</text>
+<text x="54" y="122.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">准备写 11</text>
+<rect x="40" y="190" width="210" height="90" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="54" y="214" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">客户端 B</text>
+<text x="54" y="235" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">读到 v1 = 10</text>
+<text x="54" y="252.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">准备写 11</text>
+<line x1="250" y1="105" x2="350" y2="145" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<line x1="250" y1="235" x2="350" y2="195" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="350" y="120" width="280" height="110" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="364" y="144" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#B85C45" text-anchor="start" font-weight="700">node1 的锁</text>
+<text x="364" y="164" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">再次比较 cur_ver == expected</text>
+<text x="364" y="181.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">相等 → 提交；不等 → 409 冲突</text>
+<rect x="366" y="216" width="30" height="0"/><line x1="630" y1="150" x2="700" y2="105" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<line x1="630" y1="200" x2="700" y2="235" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="700" y="55" width="300" height="95" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="714" y="79" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#2F7D63" text-anchor="start" font-weight="700">A 成功：v2 = 11</text>
+<text x="714" y="100" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">锁内比较通过，提交</text>
+<text x="714" y="117.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">返回成功</text>
+<rect x="700" y="180" width="300" height="95" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="714" y="204" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#B85C45" text-anchor="start" font-weight="700">B 冲突：409</text>
+<text x="714" y="225" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">没有写入，不覆盖 A</text>
+<text x="714" y="242.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">重读最新版本</text>
+<line x1="850" y1="275" x2="850" y2="318" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<rect x="700" y="320" width="300" height="62" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="714" y="344" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#2F7D63" text-anchor="start" font-weight="700">B 重试：v3 = 12</text>
+<text x="714" y="364" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">两次 +1 都生效，终值 12</text>
+<rect x="40" y="320" width="610" height="62" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="54" y="344" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#B85C45" text-anchor="start" font-weight="700">对照组：删掉这次比较</text>
+<text x="54" y="364" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">A、B 都返回成功，终值仍是 11 → 两次 +1 只生效一次（丢失更新）</text>
+</svg>
+</div>
+      <figcaption>正常路径：1 成功 1 冲突，失败者重试到 12；对照组删掉锁内版本比较：两个都成功，终值仍是 11。</figcaption>
+      <div class="two">
+        <div>
+          <h3>图里发生了什么</h3>
+          <ul>
+            <li><b>正常路径：</b>A 在锁内通过 cur_ver == v1，提交 v2=11；B 看到 v2 ≠ v1，返回 409，不写入。</li>
+            <li><b>重试：</b>B 重读最新 v2，再写 v3=12；两次 +1 都生效，终值 12。</li>
+            <li><b>对照组：</b>删掉 <span class="code">node.py:431</span> 的比较（ablate_cas_check=true），A、B 都成功，终值仍是 11。</li>
+            <li><b>丢失更新：</b>不是「少写一次」，而是一个已确认的 +1 被另一个覆盖掉。</li>
+            <li><b>happens-before：</b>A/B 的读改写窗口重叠 → 并发、无 HB；B 重试读到 v2 → happens-after。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>关键数字</h3>
+          <div class="nums">
+            <div class="num"><strong>1 / 1</strong><span>成功 / 冲突</span></div>
+            <div class="num"><strong>12</strong><span>正常终值</span></div>
+            <div class="num coral"><strong>11</strong><span>删比较后终值</span></div>
+            <div class="num coral"><strong>0</strong><span>对照组冲突数</span></div>
+          </div>
+          <h3>一句话记住</h3>
+          <p>锁内这次版本比较不是「优化」，是正确性的提交点。删掉它，两个请求都会报告成功，但只有一次加分真正生效。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="exp5">
+    <div class="exp">
+      <div class="exp-top"><span class="kicker">实验八 · clock_rollback</span><span class="pill">PASS · 逻辑收敛 / 物理分歧</span></div>
+      <h2>手表可以拨回去，但「谁后写」不能看手表</h2>
+      <div class="plain">原理：谁新谁旧看逻辑版本，不看墙钟。D 是看到 C 之后写的，因果上更新；但它的手表慢了 60 秒，物理 LWW 就判它旧。</div>
+      <div class="diagram"><svg xmlns="http://www.w3.org/2000/svg"   viewBox="0 0 1200 420" style="width:100%;height:auto">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">实验八 · 系统时间倒退一分钟</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">PASS · 逻辑版本收敛 · 物理 LWW 分歧</text>
+<rect x="40" y="76" width="360" height="240" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="54" y="100" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">① 逻辑版本：正常收敛</text>
+<rect x="60" y="122" width="120" height="64" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="120.0" y="148" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3C3A35" text-anchor="middle" font-weight="700">node1</text>
+<text x="120.0" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">v1 = A</text>
+<rect x="240" y="122" width="130" height="64" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="305.0" y="148" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#2F7D63" text-anchor="middle" font-weight="700">node2 时钟 -60s</text>
+<text x="305.0" y="167" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">v2 = B</text>
+<line x1="180" y1="154" x2="238" y2="154" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<text x="210" y="184" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">复制 B</text>
+<text x="60" y="216" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">B 的版本 2 &gt; 1，墙钟只用来展示</text>
+<text x="60" y="238" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">两侧都读到 B，没有分歧</text>
+<rect x="60" y="258" width="150" height="30" rx="15.0" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1"/>
+<text x="135.0" y="276.78" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#2F7D63" text-anchor="middle" font-weight="700">两边都 = B</text>
+<rect x="420" y="76" width="360" height="240" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="434" y="100" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">② 纯物理 LWW：C / D 分歧</text>
+<rect x="440" y="122" width="130" height="64" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="505.0" y="148" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3C3A35" text-anchor="middle" font-weight="700">node1</text>
+<text x="505.0" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">C（现在）</text>
+<rect x="620" y="122" width="140" height="64" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="690.0" y="148" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#B85C45" text-anchor="middle" font-weight="700">node2 时钟 -60s</text>
+<text x="690.0" y="167" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">D（早 60s）</text>
+<line x1="570" y1="154" x2="618" y2="154" stroke="#C0392B" stroke-width="2" marker-end="url(#ar)" stroke-dasharray="6 4"/>
+<text x="594" y="184" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#C0392B" text-anchor="middle" font-weight="700">按时间戳拒绝</text>
+<text x="440" y="216" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">D 是看到 C 之后写的，因果更新</text>
+<text x="440" y="238" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">但墙钟早 60s，node1 判它旧</text>
+<rect x="440" y="258" width="230" height="30" rx="15.0" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1"/>
+<text x="555.0" y="276.78" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="middle" font-weight="700">node1 = C   node2 = D</text>
+<rect x="800" y="76" width="360" height="240" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="814" y="100" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">③ 切回逻辑 + resend：修复</text>
+<rect x="820" y="122" width="140" height="64" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="890.0" y="148" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3C3A35" text-anchor="middle" font-weight="700">node1</text>
+<text x="890.0" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">D (v4, w2)</text>
+<rect x="1000" y="122" width="140" height="64" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="1070.0" y="148" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3C3A35" text-anchor="middle" font-weight="700">node2</text>
+<text x="1070.0" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">D (v4, w2)</text>
+<line x1="960" y1="154" x2="998" y2="154" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<text x="979" y="184" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">resend 重推 D</text>
+<text x="820" y="216" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">node1 切回逻辑版本，接受 v4</text>
+<text x="820" y="238" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">两边版本、值、校验和一致</text>
+<rect x="820" y="258" width="160" height="30" rx="15.0" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1"/>
+<text x="900.0" y="276.78" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#2F7D63" text-anchor="middle" font-weight="700">md5 一致 ✓</text>
+<rect x="40" y="332" width="1120" height="62" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="54" y="356" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#B85C45" text-anchor="start" font-weight="700">为什么 D 反而应该赢</text>
+<text x="54" y="375.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">D 在观察到 C 之后写，逻辑上是更新的；墙钟回拨不改变因果顺序。NTP 只能减小偏差，不能消除回拨、闰秒、同毫秒并发；排序要靠逻辑版本。</text>
+</svg>
+</div>
+      <figcaption>逻辑版本：B 正常收敛；切纯物理 LWW：C/D 分歧；切回逻辑 + resend：重新收敛到 D，校验和一致。</figcaption>
+      <div class="two">
+        <div>
+          <h3>图里发生了什么</h3>
+          <ul>
+            <li><b>逻辑模式：</b>node2 时钟 -60s，写 B；B 的 version=2 > 1，node1/node2 都读到 B。</li>
+            <li><b>切物理 LWW：</b>node1 写 C（现在），node2 写 D（早 60s）；node1 按时间戳判 D 旧，拒绝，出现 node1=C / node2=D。</li>
+            <li><b>为什么 D 应该赢：</b>D 是在观察到 C 之后写的，逻辑版本 4 > 3；回拨不改变因果顺序。</li>
+            <li><b>修复：</b>node1 切回逻辑版本，node2 用 /admin/resend 重推 D，两边收敛到 D（v4, writer=2）。</li>
+            <li><b>NTP 为什么不够：</b>NTP 只能减小偏差，不能消除回拨、闰秒、同毫秒并发；排序需要逻辑时钟或 HLC。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>关键数字</h3>
+          <div class="nums">
+            <div class="num coral"><strong>-60s</strong><span>node2 时钟偏移</span></div>
+            <div class="num"><strong>C / D</strong><span>物理模式分歧</span></div>
+            <div class="num"><strong>v4 / w2</strong><span>修复后版本</span></div>
+            <div class="num"><strong>md5</strong><span>修复后一致</span></div>
+          </div>
+          <h3>一句话记住</h3>
+          <p>物理时钟只能用来展示，不能用来判断谁新谁旧。回拨一分钟就能让一个新写被当成旧值拒绝，这不是调 NTP 能彻底解决的。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="exp6">
+    <div class="exp">
+      <div class="exp-top"><span class="kicker">实验九 · lost_ack</span><span class="pill">PASS · 3 次请求 / 1 条 WAL / 只加一次</span></div>
+      <h2>钱已到账，回执却被撕了：拿同一张流水号再查，不能再扣一次</h2>
+      <div class="plain">原理：服务端 fsync 成功、响应丢了，客户端只知道「连接错误」。它用同一个 op_id 重试，服务端查 applied 表，返回 duplicate，不再执行。</div>
+      <div class="diagram"><svg xmlns="http://www.w3.org/2000/svg"   viewBox="0 0 1200 420" style="width:100%;height:auto">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">实验九 · 磁盘写成功但响应丢失</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">PASS · 3 次请求 / 1 条 WAL / 只加一次</text>
+<rect x="40" y="86" width="170" height="76" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="54" y="110" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#B85C45" text-anchor="start" font-weight="700">客户端</text>
+<text x="54" y="131" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">发 /write</text>
+<text x="54" y="148.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">op_id = X, +5</text>
+<line x1="210" y1="124" x2="280" y2="124" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="280" y="76" width="320" height="150" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="294" y="100" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13" fill="#3C3A35" text-anchor="start" font-weight="700">node1</text>
+<text x="294" y="120" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">① 先 WAL + fsync（成功）</text>
+<text x="294" y="137.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">② 应用并准备返回</text>
+<text x="294" y="155.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">③ 响应在途中被丢弃</text>
+<line x1="600" y1="118" x2="700" y2="100" stroke="#C0392B" stroke-width="2" marker-end="url(#ar)" stroke-dasharray="6 4"/>
+<text x="650" y="84" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#C0392B" text-anchor="start" font-weight="700">响应 ✂</text>
+<rect x="700" y="60" width="260" height="72" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="714" y="84" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#B85C45" text-anchor="start" font-weight="700">客户端：连接错误</text>
+<text x="714" y="103.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">成功与否不确定</text>
+<text x="714" y="121.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">不能靠猜 → 带原 op_id 重试</text>
+<path d="M120,162 Q210.0,151.0 300,240" fill="none" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<rect x="280" y="250" width="320" height="76" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="294" y="274" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#2F7D63" text-anchor="start" font-weight="700">重试 1 和 2（同一个 op_id）</text>
+<text x="294" y="293.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">applied 表已存在 X</text>
+<text x="294" y="311.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">直接返回 duplicate=true</text>
+<line x1="600" y1="288" x2="700" y2="288" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<rect x="700" y="250" width="260" height="76" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="714" y="274" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#2F7D63" text-anchor="start" font-weight="700">applied[X] 命中</text>
+<text x="714" y="293.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">不再执行 +5</text>
+<text x="714" y="311.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">WAL 仍是 1 条</text>
+<rect x="40" y="352" width="350" height="52" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="54" y="376" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3C3A35" text-anchor="start" font-weight="700">客户端请求 3 次</text>
+<text x="54" y="395" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">1 次连接错误 + 2 次重试</text>
+<rect x="410" y="352" width="350" height="52" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="424" y="376" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3C3A35" text-anchor="start" font-weight="700">WAL 落盘 1 条</text>
+<text x="424" y="395" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">fsync 先于响应，数据没丢</text>
+<rect x="780" y="352" width="380" height="52" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="794" y="376" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#2F7D63" text-anchor="start" font-weight="700">计数只生效 1 次：+5</text>
+<text x="794" y="395" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">三副本最终 5 / 5 / 5</text>
+</svg>
+</div>
+      <figcaption>第一次写：fsync 成功但响应被丢 → 客户端报错；同 op_id 重试两次 → duplicate；WAL 1 条，计数只 +5 一次。</figcaption>
+      <div class="two">
+        <div>
+          <h3>图里发生了什么</h3>
+          <ul>
+            <li><b>第一次写：</b>node1 已 WAL fsync 成功，但 <span class="code">drop_response_next</span> 把响应丢弃；客户端收到连接错误。</li>
+            <li><b>客户端不知道成功与否：</b>服务端其实成功了；不能靠猜，必须带幂等键重试。</li>
+            <li><b>重试 1/2：</b>同一个 op_id 命中 applied 表，返回 duplicate=true，不再执行 +5。</li>
+            <li><b>结果：</b>WAL 仍 1 条，计数只加一次 5；三副本最终 5/5/5。</li>
+            <li><b>重启也有效：</b>applied 表由 WAL 回放恢复；当前没有 TTL/GC，是已知局限。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>关键数字</h3>
+          <div class="nums">
+            <div class="num"><strong>3</strong><span>客户端请求</span></div>
+            <div class="num"><strong>1</strong><span>WAL 记录</span></div>
+            <div class="num"><strong>+5</strong><span>只生效一次</span></div>
+            <div class="num"><strong>2</strong><span>duplicate 响应</span></div>
+          </div>
+          <h3>一句话记住</h3>
+          <p>「至少一次」的重试 + 幂等键 = 「恰好一次」的效果。不是网络不会丢，而是丢了也能安全重试。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="exp7">
+    <div class="exp">
+      <div class="exp-top"><span class="kicker">实验五 · migration_crash</span><span class="pill">PASS · resumed_from=40 · 80/80</span></div>
+      <h2>抄 80 页书，每 10 页夹一张书签；抄到第 40 页停电，回来从书签继续</h2>
+      <div class="plain">原理：迁移按 10 个 key 一批，每批先写 WAL 和应用，再把 offset fsync 到断点文件；kill 后重启读到 40，从 40 继续。</div>
+      <div class="diagram"><svg xmlns="http://www.w3.org/2000/svg"   viewBox="0 0 1200 420" style="width:100%;height:auto">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">实验五 · 迁移到一半时宕机：断点续传</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">PASS · resumed_from=40 · 80/80 · md5 一致</text>
+<rect x="40" y="78" width="180" height="96" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="54" y="102" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node1 源</text>
+<text x="54" y="123" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">80 个 key</text>
+<text x="54" y="140.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">checksum = S</text>
+<line x1="220" y1="126" x2="270" y2="126" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="270" y="66" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="310" y="88" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B0</text>
+<text x="310" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="362" y="66" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="402" y="88" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B1</text>
+<text x="402" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="454" y="66" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="494" y="88" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B2</text>
+<text x="494" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="546" y="66" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="586" y="88" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B3</text>
+<text x="586" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="270" y="130" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="310" y="152" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B4</text>
+<text x="310" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="362" y="130" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="402" y="152" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B5</text>
+<text x="402" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="454" y="130" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="494" y="152" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B6</text>
+<text x="494" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="546" y="130" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="586" y="152" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B7</text>
+<text x="586" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<text x="270" y="186" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">每批 10 个 key：先 WAL + 应用，再 fsync offset，才进入下一批</text>
+<line x1="650" y1="126" x2="700" y2="126" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<rect x="700" y="78" width="220" height="96" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="714" y="102" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#2F7D63" text-anchor="start" font-weight="700">node4 新节点</text>
+<text x="714" y="123" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">按批接收</text>
+<text x="714" y="140.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">写自己的 WAL</text>
+<text x="270" y="232" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#3C3A35" text-anchor="start" font-weight="700">迁移进度 offset</text>
+<rect x="270" y="242" width="640" height="26" rx="13" fill="#F4E7DA" stroke="#EADFD2" stroke-width="1"/>
+<rect x="270" y="242" width="320" height="26" rx="13" fill="#E8725C" stroke="#E8725C" stroke-width="0"/>
+<text x="270" y="286" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">0</text>
+<text x="590" y="286" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="middle" font-weight="700">40</text>
+<text x="910" y="286" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">80</text>
+<line x1="590" y1="236" x2="590" y2="276" stroke="#C0392B" stroke-width="2"/><circle cx="590" cy="232" r="9" fill="#C0392B"/><text x="590" y="304" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#C0392B" text-anchor="middle" font-weight="700">kill node4 @ 40/80</text>
+<rect x="270" y="318" width="300" height="56" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="284" y="342" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#B85C45" text-anchor="start" font-weight="700">磁盘断点 migration.json</text>
+<text x="284" y="360" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">{ "offset": 40 }</text>
+<line x1="420" y1="316" x2="420" y2="300" stroke="#E8725C" stroke-width="1.6" marker-end="url(#ac)"/>
+<line x1="590" y1="278" x2="590" y2="318" stroke="#58A98C" stroke-width="2" marker-end="url(#am)" stroke-dasharray="6 4"/>
+<rect x="620" y="318" width="330" height="56" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="634" y="342" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#2F7D63" text-anchor="start" font-weight="700">重启：resumed_from = 40</text>
+<text x="634" y="360" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">从 40 继续到 80/80，不重头不跳批</text>
+<rect x="980" y="318" width="180" height="56" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="994" y="342" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#2F7D63" text-anchor="start" font-weight="700">校验和一致</text>
+<text x="994" y="360" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">node1 = node4 ✓</text>
+<line x1="950" y1="346" x2="978" y2="346" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+</svg>
+</div>
+      <figcaption>node1 的 80 个 key 按批迁到 node4；40/80 时 kill；migration.json 记录 offset=40；重启续传到 80/80，md5 一致。</figcaption>
+      <div class="two">
+        <div>
+          <h3>图里发生了什么</h3>
+          <ul>
+            <li><b>按批：</b>每批 10 个 key，写 WAL、应用，然后 fsync offset；这一批提交完才进入下一批。</li>
+            <li><b>kill：</b>迁到 offset=40 时杀 node4；磁盘断点文件停在 40，不会出现「数据没写、断点先走」。</li>
+            <li><b>重启：</b>resumed_from=40，从断点继续，不重头也不跳批，最终 80/80。</li>
+            <li><b>校验：</b>node1 与 node4 的 md5 校验和一致，verified=true。</li>
+            <li><b>局限：</b>演练假设源数据静态；源端持续写需要快照版本 + 增量追赶，当前未覆盖。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>关键数字</h3>
+          <div class="nums">
+            <div class="num"><strong>10</strong><span>每批 key 数</span></div>
+            <div class="num coral"><strong>40</strong><span>kill 时 offset</span></div>
+            <div class="num"><strong>40</strong><span>resumed_from</span></div>
+            <div class="num"><strong>80/80</strong><span>最终迁移</span></div>
+          </div>
+          <h3>一句话记住</h3>
+          <p>关键不是「迁移能重试」，而是「按批提交 + 断点持久化」让重试不重头、不跳批。重复应用还有 mig-op_id 与 set 版本兜底。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="chain">
+    <div class="sec-head"><span class="sec-no">03</span><h2>七场戏的串法：每个实验守一条底线</h2></div>
+    <p>九个实验不是散的，它们分别回答七个问题：还能写吗？会收敛吗？热点怎么办？并发谁赢？新旧听谁的？重试会不会多算？迁移中断怎么办？</p>
+    <div class="chain">
+      <div><b>宕机</b><span>可用性</span></div>
+      <div><b>分区</b><span>最终收敛</span></div>
+      <div><b>热点</b><span>负载分布</span></div>
+      <div><b>CAS</b><span>并发互斥</span></div>
+      <div><b>时钟</b><span>新旧排序</span></div>
+      <div><b>丢响应</b><span>幂等重试</span></div>
+      <div><b>迁移</b><span>可恢复</span></div>
+    </div>
+    <div class="take"><b>如果只背一段话：</b>这是一个可用性优先、最终收敛的排行榜 KV。快路径本地 WAL fsync 后只确认 1 个节点，安全 key 走 2/3 quorum + CAS；重复靠 op_id、乱序靠可交换 incr、新旧靠 (version, writer)；热点拆 8 片；七场真实故障注入全部 PASS，其中分区场景的强一致是预期内违反。最大局限是单机共享磁盘，分片改善分布但吞吐 1.01×。</div>
+    <div class="take warn"><b>现场复现：</b><span class="code">python dashboard.py</span> → 浏览器打开 <span class="code">http://127.0.0.1:9000</span>；另开终端 <span class="code">python experiments/run_all.py</span>。七份结果在 <span class="code">results/</span>，真实截图在 <span class="code">screenshots/</span>。</div>
+  </section>
+
+  <footer>
+    Leaderboard-KV · 游戏排行榜分布式 KV Store · 图解复习课 · 配图与数据来自本项目真实实现与 results/*.json；PPT 见 slides/Leaderboard-KV-详细版.pptx。
+  </footer>
+</main>
+</body>
+</html>

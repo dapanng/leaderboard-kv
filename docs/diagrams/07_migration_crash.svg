@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">实验七 · 迁移到一半时宕机：断点续传</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">PASS · resumed_from=40 · 80/80 · md5 一致</text>
+<rect x="40" y="78" width="180" height="96" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="54" y="102" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node1 源</text>
+<text x="54" y="123" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">80 个 key</text>
+<text x="54" y="140.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">checksum = S</text>
+<line x1="220" y1="126" x2="270" y2="126" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="270" y="66" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="310" y="88" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B0</text>
+<text x="310" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="362" y="66" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="402" y="88" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B1</text>
+<text x="402" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="454" y="66" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="494" y="88" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B2</text>
+<text x="494" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="546" y="66" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="586" y="88" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B3</text>
+<text x="586" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="270" y="130" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="310" y="152" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B4</text>
+<text x="310" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="362" y="130" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="402" y="152" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B5</text>
+<text x="402" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="454" y="130" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="494" y="152" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B6</text>
+<text x="494" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<rect x="546" y="130" width="80" height="50" rx="9" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="586" y="152" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#B85C45" text-anchor="middle" font-weight="700">B7</text>
+<text x="586" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="8.5" fill="#6B6156" text-anchor="middle">10 keys</text>
+<text x="270" y="186" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">每批 10 个 key：先 WAL + 应用，再 fsync offset，才进入下一批</text>
+<line x1="650" y1="126" x2="700" y2="126" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<rect x="700" y="78" width="220" height="96" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="714" y="102" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#2F7D63" text-anchor="start" font-weight="700">node4 新节点</text>
+<text x="714" y="123" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">按批接收</text>
+<text x="714" y="140.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">写自己的 WAL</text>
+<text x="270" y="232" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#3C3A35" text-anchor="start" font-weight="700">迁移进度 offset</text>
+<rect x="270" y="242" width="640" height="26" rx="13" fill="#F4E7DA" stroke="#EADFD2" stroke-width="1"/>
+<rect x="270" y="242" width="320" height="26" rx="13" fill="#E8725C" stroke="#E8725C" stroke-width="0"/>
+<text x="270" y="286" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">0</text>
+<text x="590" y="286" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="middle" font-weight="700">40</text>
+<text x="910" y="286" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">80</text>
+<line x1="590" y1="236" x2="590" y2="276" stroke="#C0392B" stroke-width="2"/><circle cx="590" cy="232" r="9" fill="#C0392B"/><text x="590" y="304" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#C0392B" text-anchor="middle" font-weight="700">kill node4 @ 40/80</text>
+<rect x="270" y="318" width="300" height="56" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="284" y="342" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#B85C45" text-anchor="start" font-weight="700">磁盘断点 migration.json</text>
+<text x="284" y="360" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">{ "offset": 40 }</text>
+<line x1="420" y1="316" x2="420" y2="300" stroke="#E8725C" stroke-width="1.6" marker-end="url(#ac)"/>
+<line x1="590" y1="278" x2="590" y2="318" stroke="#58A98C" stroke-width="2" marker-end="url(#am)" stroke-dasharray="6 4"/>
+<rect x="620" y="318" width="330" height="56" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="634" y="342" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#2F7D63" text-anchor="start" font-weight="700">重启：resumed_from = 40</text>
+<text x="634" y="360" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">从 40 继续到 80/80，不重头不跳批</text>
+<rect x="980" y="318" width="180" height="56" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="994" y="342" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#2F7D63" text-anchor="start" font-weight="700">校验和一致</text>
+<text x="994" y="360" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">node1 = node4 ✓</text>
+<line x1="950" y1="346" x2="978" y2="346" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+</svg>

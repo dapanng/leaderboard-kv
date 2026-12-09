@@ -1,0 +1,152 @@
+{
+  "name": "replica_crash",
+  "title": "场景一：副本突然宕机",
+  "prediction": [
+    "写入仍可在剩余副本上成功（快路径只要求本地 WAL + 1 个副本确认）",
+    "宕机副本不可读；存活副本的读保持完整",
+    "副本重启后先重放本地 WAL，再从对端补拉缺失 op，最终三副本一致"
+  ],
+  "injections": [
+    {
+      "target": "node3",
+      "fault": "进程被杀（crash-stop）"
+    },
+    {
+      "target": "node1/node2 -> node3",
+      "fault": "发送失败（对端已宕机）"
+    }
+  ],
+  "steps": [
+    {
+      "action": "健康期写入 30 次后，各副本 p7 总分",
+      "observed": {
+        "node1": 30.0,
+        "node2": 30.0,
+        "node3": 30.0
+      }
+    },
+    {
+      "action": "kill node3 后读 node3",
+      "observed": {
+        "node3": "connect refused"
+      }
+    },
+    {
+      "action": "宕机期间向存活副本写入 10 次后的总分",
+      "observed": {
+        "node1": 40.0,
+        "node2": 40.0,
+        "node3": "down"
+      }
+    },
+    {
+      "action": "node1 状态：写入仍被确认",
+      "observed": {
+        "writes_received": 16,
+        "wal_ops": 40,
+        "dropped_replication": 21
+      }
+    },
+    {
+      "action": "node3 重启，WAL 回放 + catch-up 之后",
+      "observed": {
+        "node3_sum": 40.0,
+        "checksums": {
+          "node1": "274a7174c5748fb86ffa268ad2cdeaed",
+          "node2": "274a7174c5748fb86ffa268ad2cdeaed",
+          "node3": "274a7174c5748fb86ffa268ad2cdeaed"
+        },
+        "node3_wal_entries": 30
+      }
+    }
+  ],
+  "metrics": {
+    "writes_before_crash": 30,
+    "writes_during_crash": 10,
+    "sums_after_crash": {
+      "node1": 40.0,
+      "node2": 40.0,
+      "node3": "down"
+    },
+    "sums_after_recovery": {
+      "node1": 40.0,
+      "node2": 40.0,
+      "node3": 40.0
+    },
+    "checksums_equal": true,
+    "node3_wal_entries": 30,
+    "converged": true
+  },
+  "guarantees": [
+    {
+      "name": "可用性（3 副本中 1 个宕机）",
+      "status": "KEPT",
+      "why": "快路径写只需 leader 本地 WAL，故障期间写继续成功"
+    },
+    {
+      "name": "持久性（已确认写）",
+      "status": "KEPT",
+      "why": "WAL fsync 后在 node1/node2 上仍有两份"
+    },
+    {
+      "name": "副本读一致性",
+      "status": "DEGRADED",
+      "why": "宕机副本不可读；存活副本读完整"
+    },
+    {
+      "name": "最终一致性",
+      "status": "KEPT",
+      "why": "重启回放 + 补拉后校验和一致"
+    }
+  ],
+  "conclusion": "3 副本中 1 个 crash-stop：写不中断，宕机副本恢复后自动追平，三副本 md5 校验和一致",
+  "verdict": "PASS",
+  "chart": {
+    "type": "bar",
+    "title": "三副本 p7 总分：宕机期间 vs 恢复后",
+    "labels": [
+      "node1",
+      "node2",
+      "node3"
+    ],
+    "series": [
+      {
+        "name": "宕机期间",
+        "values": [
+          40.0,
+          40.0,
+          0
+        ]
+      },
+      {
+        "name": "恢复后",
+        "values": [
+          40.0,
+          40.0,
+          40.0
+        ]
+      }
+    ]
+  },
+  "logs": [
+    "[node1 16:27:13] recv op ver=28 key=lb:p7:4 applied",
+    "[node1 16:27:13] recv op ver=29 key=lb:p7:5 applied",
+    "[node1 16:27:14] catch-up complete",
+    "[node1 16:27:15] recv op ver=31 key=lb:p7:1 applied",
+    "[node1 16:27:15] recv op ver=32 key=lb:p7:3 applied",
+    "[node1 16:27:15] recv op ver=34 key=lb:p7:5 applied",
+    "[node1 16:27:15] recv op ver=36 key=lb:p7:7 applied",
+    "[node1 16:27:15] recv op ver=37 key=lb:p7:1 applied",
+    "[node2 16:27:13] recv op ver=27 key=lb:p7:3 applied",
+    "[node2 16:27:13] recv op ver=29 key=lb:p7:5 applied",
+    "[node2 16:27:14] catch-up complete",
+    "[node2 16:27:15] recv op ver=30 key=lb:p7:0 applied",
+    "[node2 16:27:15] recv op ver=32 key=lb:p7:2 applied",
+    "[node2 16:27:15] recv op ver=33 key=lb:p7:4 applied",
+    "[node2 16:27:15] recv op ver=35 key=lb:p7:6 applied",
+    "[node2 16:27:15] recv op ver=36 key=lb:p7:0 applied",
+    "[node3 16:27:17] WAL replay done: 0 ops, 8 keys",
+    "[node3 16:27:17] node 3 listening on 7003, peers=['1', '2', '4']"
+  ],
+  "finished_at": "2026-12-09 16:27:19"
+}

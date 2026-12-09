@@ -1,0 +1,136 @@
+# Leaderboard-KV
+
+**游戏排行榜分布式 KV Store** —— 华南师范大学分布式系统课程实验（选题 3）。
+GitHub：<https://github.com/dapanng/leaderboard-kv>
+
+3 个对等副本、异步复制、8 分片热 key、WAL(fsync)、幂等重试、2/3 quorum 安全路径、CAS、迁移断点续传；
+配套真实故障注入平台与 **9 个**可复现场景，严格按课程图片列出的 9 个 topic 顺序排列。
+
+![真实仪表盘截图](screenshots/crops/01_index.png)
+
+> 截图来自本机 Chrome 对 `http://127.0.0.1:9000` 的真实页面截屏；结果数据来自 `results/*.json`，无 mock、无手工填值。
+
+## 快速开始
+
+环境：Windows / macOS / Linux，Python 3.10+；**核心实验只依赖标准库**（无需 Docker/数据库）。
+
+```bash
+# 终端 1：仪表盘 + 3 个节点进程（7001-7003，仪表盘 9000）
+python dashboard.py
+
+# 终端 2：依次执行 9 个故障场景（约 100 秒）
+python experiments/run_all.py
+
+# 浏览器
+http://127.0.0.1:9000
+```
+
+每个场景会重置集群并真实执行，结果写入 `results/<scenario>.json`，可在仪表盘“查看结果”或直接打开 JSON。
+
+重新生成交付物（PPT / Word / 截图）需要额外依赖：
+
+```bash
+pip install -r requirements.txt
+python tools/build_ppt.py                # slides/Leaderboard-KV-报告.pptx（17 页）
+python tools/build_report_docx.py        # docs/Leaderboard-KV-实验报告.docx
+```
+
+## 目录
+
+```
+node.py                  单节点 KV（WAL/异步复制/去重/CAS/分片/迁移）
+dashboard.py             仪表盘、进程编排、故障注入与场景 API（9000）
+scenario_lib.py          实验公共工具
+scen_faults.py           场景一~四：宕机、分区+重复、延迟乱序、重启丢内存态
+scen_migration.py        场景五：迁移中断与断点续传
+scen_bench.py            场景六：热点分片压测
+scen_consistency.py      场景七~九：CAS、时钟回拨、响应丢失
+experiments/run_all.py   一键跑全部场景
+web/                     仪表盘页面（纯前端，无外部依赖）
+results/                 9 份真实结果 JSON + summary
+screenshots/             真实截图（Chrome headless）及幻灯片裁图
+slides/                  17 页报告 PPT（含演讲者备注）
+docs/                    实验报告（md/docx/pdf）、演讲稿、典型问题回答
+tools/                   PPT/DOCX 生成脚本
+```
+
+## 设计概要
+
+### 两条一致性路径
+
+| 路径 | 客户端确认语义 | 适用 | 代价 |
+|---|---|---|---|
+| `POST /write` 快路径 | 本地 WAL `fsync` 后确认，`acked_nodes=[自己]` | 排行榜分数 | 副本读可能滞后；该节点复制前宕机可能丢最近写 |
+| `POST /safe_write` 安全路径 | 同步第二个副本，`2/3 quorum`，`acked_nodes=[自己,对端]` | 配额等关键 key | 写延迟增加；少数派不可用时拒绝写 |
+
+### 版本与去重
+
+- 每个写带 `(version, writer)`；version 为节点本地 Lamport 风格自增，同版本用 writer 破平（`node.py:104`）；
+- `set` 只接受更新版本；`incr` 可交换，配合 `op_id` 去重，重复/乱序不改变求和结果（`node.py:112`）；
+- 本地写与副本收到的复制 op 都写各自 WAL，重启可回放并重建 `applied` 去重表；
+- 分区/时钟修复用 `POST /admin/resend` 对比对端 oplog，只重推缺失 op。
+
+### 热点分片与 CAS
+
+- `lb:p7` 拆成 `lb:p7:0..7` 八个分片，写按 `shard % 3` 分摊到 3 个副本；读排行对 8 个分片求和；
+- 安全 key 的 CAS 在锁内二次比较版本后提交（`node.py:431`）；删除该比较可复现丢失更新。
+
+### 故障注入原语
+
+`POST /admin/fault` 支持按目标 peer 配置：`drop`、`dup`、`delay_ms`、`jitter_ms`；以及
+`clock_offset`、`conflict_mode=logical|physical`、`ablate_cas_check`、`drop_response_next`。
+进程 kill/restart 由 dashboard 真实操作操作系统进程。
+
+## 实验场景与真实结果（按课程图片顺序）
+
+| # | 课程 topic | 场景名 | 关键实测 | 结论 |
+|---|---|---|---|---|
+| 1 | 一个副本突然宕机 | `replica_crash` | 40/40/down → 40/40/40；md5 一致；node3 WAL 30 条 | PASS |
+| 2 | 双向分区 + 消息重复三次 | `partition_dup` | 分区期间 12/0/0；重复忽略 24；最终 12/12/12 | PASS |
+| 3 | 消息延迟 10 秒后乱序到达 | `delayed_reorder` | 1.2s 12/0/12；乱序首应用 7；13s 后 12/12/12 | PASS |
+| 4 | 节点重启后丢失内存状态 | `restart_memory_loss` | 计数 5→0、到达日志 12→0；keys 8→8、p7 17→17、checksum 不变；applied 重建 | PASS |
+| 5 | 新节点在数据迁移到一半时宕机 | `migration_crash` | `resumed_from=40`；续传 80/80；md5 一致 | PASS |
+| 6 | 某个 key 占据 50% 的请求 | `hot_key` | 写占比 68.8%→37.5%；p7 总分均 600；吞吐 1.01× | PASS |
+| 7 | 两个客户端同时执行 CAS | `cas_race` | 正常 1 成功 1 冲突→12；删比较后双双成功→11（丢失更新） | PASS |
+| 8 | 系统时间突然倒退一分钟 | `clock_rollback` | 物理 LWW 拒绝新写 D；切回逻辑 + 重推后收敛 | PASS |
+| 9 | 磁盘写成功，但响应在途中丢失 | `lost_ack` | WAL 1 条；计数只 +5；重试 `duplicate=true` | PASS |
+
+说明：**PASS ≠ 没有违反保证**。场景 2/3 的强一致是预期内违反；PASS 表示预测与观测一致、允许的降级被正确解释、修复路径成立。
+
+### 一个如实保留的负面结果
+
+热点分片把单节点写占比从 68.8% 降到 37.5%，但单机三进程共用同一块磁盘，`fsync` 串行成为瓶颈。
+本次吞吐 256.1 → 257.6 ops/s（1.01×），历史一轮 318.4 → 302.7（0.95×）；说明分片解决的是负载分布，
+不是单机 I/O 上限；独立磁盘的真实集群才可能转化为吞吐。
+
+## API（节点，7001-7003）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/write` | 快路径写；`{key,type,delta/value,op_id?}` |
+| POST | `/safe_write` | 2/3 quorum 安全写 |
+| POST | `/cas` | CAS；`{key,expected,value,op_id?}` |
+| GET | `/read?key=` | 本地读 |
+| GET | `/sum?player=&shards=8` | 分片计数求和 |
+| GET | `/admin/status` | 状态、WAL、去重、故障配置、迁移进度 |
+| POST | `/admin/fault` | 注入故障/时钟/消融开关 |
+| POST | `/admin/resend` | 对比 oplog 重推缺失 op |
+| GET | `/snapshot?offset=&limit=` | 迁移快照分页 |
+| POST | `/admin/migrate` | 新节点启动迁移（`source` URL） |
+
+## 交付物
+
+- `docs/实验报告.md` / `docs/Leaderboard-KV-实验报告.docx` / `.pdf`：完整报告（真实数据 + 踩坑记录 + 截图）
+- `slides/Leaderboard-KV-报告.pptx`：17 页，含真实截图与演讲者备注
+- `slides/Leaderboard-KV-详细版.pptx`：26 页详细版（本地保留，内嵌 5:06 演示视频，因 GitHub 单文件 100MB 限制未随仓库上传）
+- `docs/演讲稿.md`：逐页讲稿
+- `docs/典型问题回答.md`：课程六问 + 逐页预期追问
+- `results/`、`screenshots/`：可复核的原始结果与真实截屏
+
+## 说明与限制
+
+- 模拟方式：单机 3 进程（题目允许 Docker/虚拟机或“任何你觉得可以的方式”）；未使用 Docker，避免未验证的容器脚本。
+- 故障模型：crash-stop + 消息层故障；未覆盖磁盘损坏、脑裂双主。
+- 迁移演练假设源数据静态；源端持续写需要快照版本 + 增量追赶。
+- 快慢路径未做自动降级；`op_id` 表未做 TTL/GC。
+- AI 用于代码调试与文档整理；设计取舍、踩坑修正、数据核对由本人完成，失败记录可复现。

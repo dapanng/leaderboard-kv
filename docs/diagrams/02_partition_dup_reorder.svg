@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">实验二 · 分区 + 重复 3 份 + 延迟 10 秒乱序</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">PASS · 最终 12 / 12 / 12</text>
+<rect x="40" y="80" width="220" height="120" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="54" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#B85C45" text-anchor="start" font-weight="700">node1（少数派）</text>
+<text x="54" y="125" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">分区期间继续写</text>
+<text x="54" y="142.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">p7 总分 = 12</text>
+<rect x="430" y="80" width="220" height="120" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="444" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node2（多数派）</text>
+<text x="444" y="125" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">读自己的本地数据</text>
+<text x="444" y="142.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">p7 总分 = 0（旧值）</text>
+<rect x="430" y="214" width="220" height="96" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="444" y="238" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">node3（多数派）</text>
+<text x="444" y="259" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">读自己的本地数据</text>
+<text x="444" y="276.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">p7 总分 = 0</text>
+<line x1="260" y1="140" x2="428" y2="140" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)" stroke-dasharray="7 5"/>
+<text x="344" y="126" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="middle" font-weight="700">双向 drop</text>
+<path d="M340,90 L352,106 L340,122 L352,138 L340,154 L352,170" stroke="#C0392B" stroke-width="2.4" fill="none"/><text x="344" y="246" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="middle" font-weight="700">两端各说各话</text>
+<text x="344" y="264" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="middle">强一致被预期内违反</text>
+<line x1="150" y1="200" x2="150" y2="238" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="40" y="240" width="220" height="66" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="54" y="264" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">客户端写 12 次</text>
+<text x="54" y="285" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">全部落在 node1</text>
+<text x="40" y="322" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="13.5" fill="#2F7D63" text-anchor="start" font-weight="700">恢复链路后</text>
+<rect x="40" y="334" width="1120" height="1" rx="0" fill="#EADFD2" stroke="#EADFD2" stroke-width="1"/>
+<rect x="40" y="342" width="150" height="30" rx="15.0" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1"/>
+<text x="115.0" y="360.78" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="middle" font-weight="700">每条复制 ×3 份</text>
+<text x="205" y="361" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#6B6156" text-anchor="start">→ 36 次到达 → 首应用 12 次 + 重复 24 次被 applied 表忽略</text>
+<rect x="40" y="382" width="150" height="30" rx="15.0" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1"/>
+<text x="115.0" y="400.78" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#B85C45" text-anchor="middle" font-weight="700">delay 10s + jitter 3s</text>
+<text x="205" y="401" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#6B6156" text-anchor="start">→ 12 条首应用里 11 条乱序（版本序列 2→10→3→9…），总和仍是 12</text>
+<rect x="680" y="80" width="480" height="250" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="694" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#2F7D63" text-anchor="start" font-weight="700">最终收敛</text>
+<text x="694" y="125" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">node1 = 12   node2 = 12   node3 = 12</text>
+<text x="694" y="142.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">重复只生效一次：24 份 duplicate 被忽略</text>
+<text x="694" y="160.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">乱序不影响 incr：+1 可交换，谁先到都一样</text>
+<text x="694" y="177.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">node3 正常链路 1.2s 追平（对照组）</text>
+<text x="694" y="195.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="start">修复：resend 补差集，不拒绝服务</text>
+</svg>

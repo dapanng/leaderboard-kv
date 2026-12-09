@@ -1,0 +1,202 @@
+{
+  "name": "hot_key",
+  "title": "场景三：单 key 占 50% 请求（热点分片）",
+  "prediction": [
+    "p7 只落单分片时，50% 的写压在 node1 上，形成热点与队头阻塞",
+    "拆成 8 个分片键后，同一个玩家的写被散到 3 个副本，吞吐提升、节点负载趋均",
+    "读排行时对 8 个分片求和，读到的仍是可接受的最终一致值"
+  ],
+  "injections": [
+    {
+      "target": "模拟业务负载",
+      "fault": "50% 请求集中到 p7 一个逻辑 key"
+    }
+  ],
+  "steps": [
+    {
+      "action": "基线：p7 单分片，1200 次写（50% 热点）",
+      "observed": {
+        "ops_per_sec": 256.5,
+        "seconds": 4.678,
+        "writes_per_node": {
+          "node1": 825,
+          "node2": 225,
+          "node3": 150
+        },
+        "node_share_percent": {
+          "node1": 68.8,
+          "node2": 18.8,
+          "node3": 12.5
+        },
+        "p7_sum": 600.0,
+        "errors": 0,
+        "convergence_seconds": 0.01
+      }
+    },
+    {
+      "action": "8 分片：同样 1200 次写（50% 热点）",
+      "observed": {
+        "ops_per_sec": 251.2,
+        "seconds": 4.777,
+        "writes_per_node": {
+          "node1": 450,
+          "node2": 450,
+          "node3": 300
+        },
+        "node_share_percent": {
+          "node1": 37.5,
+          "node2": 37.5,
+          "node3": 25.0
+        },
+        "p7_sum": 600.0,
+        "errors": 0,
+        "convergence_seconds": 0.1
+      }
+    }
+  ],
+  "metrics": {
+    "workload": "1200 ops, 50%% p7, 50%% p1-p12",
+    "hot_ops": 600,
+    "baseline": {
+      "mode": "single",
+      "seconds": 4.678,
+      "ops_per_sec": 256.5,
+      "errors": 0,
+      "writes_per_node": {
+        "node1": 825,
+        "node2": 225,
+        "node3": 150
+      },
+      "p7_sum": 600.0,
+      "all_players_sum": 1200.0,
+      "node_share": {
+        "node1": 68.8,
+        "node2": 18.8,
+        "node3": 12.5
+      },
+      "checksums": {
+        "node1": "313b635ab39ae3dc477807cbf62ffea2",
+        "node2": "313b635ab39ae3dc477807cbf62ffea2",
+        "node3": "313b635ab39ae3dc477807cbf62ffea2"
+      },
+      "convergence_seconds": 0.01,
+      "sums_per_node": {
+        "node1": 600.0,
+        "node2": 600.0,
+        "node3": 600.0
+      }
+    },
+    "sharded": {
+      "mode": "sharded8",
+      "seconds": 4.777,
+      "ops_per_sec": 251.2,
+      "errors": 0,
+      "writes_per_node": {
+        "node1": 450,
+        "node2": 450,
+        "node3": 300
+      },
+      "p7_sum": 600.0,
+      "all_players_sum": 1200.0,
+      "node_share": {
+        "node1": 37.5,
+        "node2": 37.5,
+        "node3": 25.0
+      },
+      "checksums": {
+        "node1": "7336ae2b21095a6888718aac5f4a464d",
+        "node2": "7336ae2b21095a6888718aac5f4a464d",
+        "node3": "7336ae2b21095a6888718aac5f4a464d"
+      },
+      "convergence_seconds": 0.1,
+      "sums_per_node": {
+        "node1": 600.0,
+        "node2": 600.0,
+        "node3": 600.0
+      }
+    },
+    "speedup": 0.98,
+    "max_node_share_before": 68.8,
+    "max_node_share_after": 37.5,
+    "correct_sum_both": true,
+    "sharded_checksums_equal": true
+  },
+  "guarantees": [
+    {
+      "name": "计数正确性（不丢不重）",
+      "status": "KEPT",
+      "why": "两种模式 p7 总分都等于 600 次热点写；分片读聚合正确"
+    },
+    {
+      "name": "热点打散",
+      "status": "KEPT",
+      "why": "单节点写占比从 68.8% 降到 37.5%"
+    },
+    {
+      "name": "吞吐",
+      "status": "DEGRADED",
+      "why": "实测 256.5 -> 251.2 ops/s（0.98x）"
+    },
+    {
+      "name": "读一致性",
+      "status": "DEGRADED",
+      "why": "读求和可能滞后于最新写（场景允许）"
+    }
+  ],
+  "conclusion": "50% 流量集中到 p7：单分片时 node1 承担 68.8% 的写、吞吐 256.5 ops/s；8 分片后最大节点占比 37.5%、吞吐 251.2 ops/s（0.98x），p7 总分两种模式都准确等于 600",
+  "verdict": "PASS",
+  "chart": {
+    "type": "bar",
+    "title": "写请求落在各节点的占比（1200 ops，实测）",
+    "labels": [
+      "node1",
+      "node2",
+      "node3"
+    ],
+    "series": [
+      {
+        "name": "p7 单分片",
+        "values": [
+          68.8,
+          18.8,
+          12.5
+        ]
+      },
+      {
+        "name": "p7 8 分片",
+        "values": [
+          37.5,
+          37.5,
+          25.0
+        ]
+      }
+    ]
+  },
+  "logs": [
+    "[node1 16:28:19] recv op ver=754 key=lb:p7:4 applied",
+    "[node1 16:28:19] recv op ver=754 key=lb:p7:2 applied",
+    "[node1 16:28:19] recv op ver=755 key=lb:p1:2 applied",
+    "[node1 16:28:19] recv op ver=757 key=lb:p6:7 applied",
+    "[node1 16:28:19] recv op ver=757 key=lb:p7:5 applied",
+    "[node1 16:28:19] recv op ver=758 key=lb:p3:4 applied",
+    "[node1 16:28:19] recv op ver=756 key=lb:p4:5 applied",
+    "[node1 16:28:19] recv op ver=759 key=lb:p7:7 applied",
+    "[node2 16:28:19] recv op ver=754 key=lb:p2:3 applied",
+    "[node2 16:28:19] recv op ver=754 key=lb:p7:2 applied",
+    "[node2 16:28:19] recv op ver=755 key=lb:p7:3 applied",
+    "[node2 16:28:19] recv op ver=755 key=lb:p1:2 applied",
+    "[node2 16:28:19] recv op ver=756 key=lb:p4:5 applied",
+    "[node2 16:28:19] recv op ver=756 key=lb:p5:6 applied",
+    "[node2 16:28:19] recv op ver=757 key=lb:p7:5 applied",
+    "[node2 16:28:19] recv op ver=759 key=lb:p7:6 applied",
+    "[node3 16:28:19] recv op ver=754 key=lb:p7:4 applied",
+    "[node3 16:28:19] recv op ver=754 key=lb:p2:3 applied",
+    "[node3 16:28:19] recv op ver=755 key=lb:p7:3 applied",
+    "[node3 16:28:19] recv op ver=756 key=lb:p5:6 applied",
+    "[node3 16:28:19] recv op ver=757 key=lb:p6:7 applied",
+    "[node3 16:28:19] recv op ver=758 key=lb:p3:4 applied",
+    "[node3 16:28:19] recv op ver=759 key=lb:p7:6 applied",
+    "[node3 16:28:19] recv op ver=759 key=lb:p7:7 applied"
+  ],
+  "finished_at": "2026-12-09 16:28:20"
+}

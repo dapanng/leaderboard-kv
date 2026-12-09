@@ -1,0 +1,220 @@
+{
+  "name": "migration_crash",
+  "title": "场景七：新节点迁移一半时宕机（断点续传）",
+  "prediction": [
+    "新节点按 10 个 key 一批拉取快照，每批写完 WAL 后 fsync 落一份断点",
+    "迁移中进程被杀：已迁移的一批保留，重启从断点继续，不重头也不跳批",
+    "迁移完成后新节点与源节点 md5 校验和一致"
+  ],
+  "injections": [
+    {
+      "target": "node4（临时新节点）",
+      "fault": "迁移到约一半时 kill 进程"
+    },
+    {
+      "target": "node4 迁移线程",
+      "fault": "重启后从 migration.json 断点续传"
+    }
+  ],
+  "steps": [
+    {
+      "action": "源集群写入 80 次生成待迁移数据",
+      "observed": {
+        "node1_keys": 80,
+        "node1_checksum": "a8a0b415a044d5c52ef5e74d6f1f3ef2"
+      }
+    },
+    {
+      "action": "node4 迁移进度过半，准备 kill",
+      "observed": {
+        "offset": 40,
+        "total": 80,
+        "node4_keys": 40
+      }
+    },
+    {
+      "action": "kill node4 后读取磁盘断点文件",
+      "observed": {
+        "checkpoint": {
+          "offset": 40
+        },
+        "process_alive": false
+      }
+    },
+    {
+      "action": "node4 重启后断点续传完成",
+      "observed": {
+        "migration": {
+          "active": false,
+          "done": true,
+          "offset": 80,
+          "total": 80,
+          "resumed_from": 40,
+          "verified": true
+        },
+        "node4_keys": 80,
+        "checksums": {
+          "node1": "a8a0b415a044d5c52ef5e74d6f1f3ef2",
+          "node4": "a8a0b415a044d5c52ef5e74d6f1f3ef2"
+        },
+        "checksums_equal": true
+      }
+    }
+  ],
+  "metrics": {
+    "total_keys": 80,
+    "crash_offset": 40,
+    "resumed_from": 40,
+    "final_offset": 80,
+    "node4_keys": 80,
+    "checksum_node1": "a8a0b415a044d5c52ef5e74d6f1f3ef2",
+    "checksum_node4": "a8a0b415a044d5c52ef5e74d6f1f3ef2",
+    "checksums_equal": true,
+    "killed_process_alive_after": false,
+    "resumed": true,
+    "samples": [
+      {
+        "t": 0.02,
+        "offset": 20,
+        "total": 80,
+        "done": false
+      },
+      {
+        "t": 0.12,
+        "offset": 30,
+        "total": 80,
+        "done": false
+      },
+      {
+        "t": 0.22,
+        "offset": 30,
+        "total": 80,
+        "done": false
+      },
+      {
+        "t": 0.33,
+        "offset": 30,
+        "total": 80,
+        "done": false
+      },
+      {
+        "t": 0.43,
+        "offset": 40,
+        "total": 80,
+        "done": false
+      },
+      {
+        "t": 1.42,
+        "offset": 60,
+        "total": 80,
+        "done": false
+      },
+      {
+        "t": 1.52,
+        "offset": 60,
+        "total": 80,
+        "done": false
+      },
+      {
+        "t": 1.64,
+        "offset": 70,
+        "total": 80,
+        "done": false
+      },
+      {
+        "t": 1.74,
+        "offset": 70,
+        "total": 80,
+        "done": false
+      },
+      {
+        "t": 1.86,
+        "offset": 80,
+        "total": 80,
+        "done": true
+      }
+    ]
+  },
+  "guarantees": [
+    {
+      "name": "迁移原子性（按批 + 断点 fsync）",
+      "status": "KEPT",
+      "why": "每批 WAL + migration.json 落盘，kill 后不丢已传数据"
+    },
+    {
+      "name": "迁移完整性",
+      "status": "KEPT",
+      "why": "续传完成后 node1/node4 md5 一致"
+    },
+    {
+      "name": "迁移幂等",
+      "status": "KEPT",
+      "why": "按 offset 续传，已应用的 mig-op_id 不会被重复写入"
+    }
+  ],
+  "conclusion": "node4 迁到 40/80 个 key 时被杀，重启从断点 offset=40 续传，最终 80 个 key，校验和一致",
+  "verdict": "PASS",
+  "chart": {
+    "type": "line",
+    "title": "迁移进度（每 0.1s 采样，kill 发生在过半处）",
+    "labels": [
+      "0.0s",
+      "0.1s",
+      "0.2s",
+      "0.3s",
+      "0.4s",
+      "1.4s",
+      "1.5s",
+      "1.6s",
+      "1.7s",
+      "1.9s"
+    ],
+    "series": [
+      {
+        "name": "offset",
+        "values": [
+          20,
+          30,
+          30,
+          30,
+          40,
+          60,
+          60,
+          70,
+          70,
+          80
+        ]
+      },
+      {
+        "name": "total",
+        "values": [
+          80,
+          80,
+          80,
+          80,
+          80,
+          80,
+          80,
+          80,
+          80,
+          80
+        ]
+      }
+    ]
+  },
+  "logs": [
+    "[node1 16:28:00] recv op ver=60 key=lb:p7:8 applied",
+    "[node1 16:28:00] recv op ver=61 key=lb:p8:8 applied",
+    "[node1 16:28:00] recv op ver=63 key=lb:p2:9 applied",
+    "[node1 16:28:00] recv op ver=64 key=lb:p3:9 applied",
+    "[node1 16:28:00] recv op ver=66 key=lb:p5:9 applied",
+    "[node1 16:28:00] recv op ver=67 key=lb:p6:9 applied",
+    "[node1 16:28:00] recv op ver=69 key=lb:p8:9 applied",
+    "[node1 16:28:00] catch-up complete",
+    "[node4 16:28:03] WAL replay done: 0 ops, 40 keys",
+    "[node4 16:28:03] node 4 listening on 7004, peers=['1', '2', '3']",
+    "[node4 16:28:03] migration start from offset 40 (resume)",
+    "[node4 16:28:04] migration done: 80/80, checksum_equal=True"
+  ],
+  "finished_at": "2026-12-09 16:28:04"
+}

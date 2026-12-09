@@ -1,0 +1,249 @@
+{
+  "name": "cas_race",
+  "title": "场景四：两个客户端同时执行 CAS（含删除版本比较的对照）",
+  "prediction": [
+    "两个并发 CAS 最多一个成功，另一个得到冲突",
+    "失败请求重试后可以成功",
+    "若删掉应用前的版本比较，两个都会成功，造成丢失更新"
+  ],
+  "injections": [
+    {
+      "target": "node1 的 CAS 处理",
+      "fault": "读-改-写窗口内插入 50-150ms 延迟"
+    },
+    {
+      "target": "对照组",
+      "fault": "ablate_cas_check=true 删除二次版本比较"
+    }
+  ],
+  "steps": [
+    {
+      "action": "两个客户端同时读到 v=1、值 10，各自计算 new=11 后并发 CAS（正常版本比较）",
+      "observed": {
+        "requests": [
+          {
+            "client": "A",
+            "expected_version": 1,
+            "new_value": 11,
+            "http_ok": true,
+            "resp": {
+              "ok": false,
+              "conflict": true,
+              "observed_version": 2,
+              "seen_before_sleep": 1
+            },
+            "latency_ms": 139.9,
+            "observed_before_sleep": 2
+          },
+          {
+            "client": "B",
+            "expected_version": 1,
+            "new_value": 11,
+            "http_ok": true,
+            "resp": {
+              "ok": true,
+              "version": 2,
+              "observed_version": 1,
+              "ablate": false
+            },
+            "latency_ms": 136.0,
+            "observed_before_sleep": 1
+          }
+        ],
+        "final_cell": {
+          "value": 11,
+          "version": 2,
+          "writer": 1,
+          "ts": 1796804904.0444088
+        },
+        "success": 1,
+        "conflicts": 1
+      }
+    },
+    {
+      "action": "失败者按最新版本重试（读-改-写）",
+      "observed": {
+        "http_ok": true,
+        "resp": {
+          "ok": true,
+          "version": 3,
+          "observed_version": 2,
+          "ablate": false
+        },
+        "final_cell": {
+          "value": 12,
+          "version": 3,
+          "writer": 1,
+          "ts": 1796804904.7156847
+        }
+      }
+    },
+    {
+      "action": "删除应用前的版本比较（ablate_cas_check=true）后重复同一并发 CAS",
+      "observed": {
+        "requests": [
+          {
+            "client": "A",
+            "expected_version": 1,
+            "new_value": 11,
+            "http_ok": true,
+            "resp": {
+              "ok": true,
+              "version": 2,
+              "observed_version": 1,
+              "ablate": true
+            },
+            "latency_ms": 71.5,
+            "observed_before_sleep": 1
+          },
+          {
+            "client": "B",
+            "expected_version": 1,
+            "new_value": 11,
+            "http_ok": true,
+            "resp": {
+              "ok": true,
+              "version": 3,
+              "observed_version": 1,
+              "ablate": true
+            },
+            "latency_ms": 81.9,
+            "observed_before_sleep": 1
+          }
+        ],
+        "final_cell": {
+          "value": 11,
+          "version": 3,
+          "writer": 1,
+          "ts": 1796804907.76969
+        },
+        "both_reported_success": true,
+        "lost_update": true
+      }
+    }
+  ],
+  "metrics": {
+    "normal_race": [
+      {
+        "client": "A",
+        "expected_version": 1,
+        "new_value": 11,
+        "http_ok": true,
+        "resp": {
+          "ok": false,
+          "conflict": true,
+          "observed_version": 2,
+          "seen_before_sleep": 1
+        },
+        "latency_ms": 139.9,
+        "observed_before_sleep": 2
+      },
+      {
+        "client": "B",
+        "expected_version": 1,
+        "new_value": 11,
+        "http_ok": true,
+        "resp": {
+          "ok": true,
+          "version": 2,
+          "observed_version": 1,
+          "ablate": false
+        },
+        "latency_ms": 136.0,
+        "observed_before_sleep": 1
+      }
+    ],
+    "normal_final": {
+      "value": 12,
+      "version": 3,
+      "writer": 1,
+      "ts": 1796804904.7156847
+    },
+    "ablate_race": [
+      {
+        "client": "A",
+        "expected_version": 1,
+        "new_value": 11,
+        "http_ok": true,
+        "resp": {
+          "ok": true,
+          "version": 2,
+          "observed_version": 1,
+          "ablate": true
+        },
+        "latency_ms": 71.5,
+        "observed_before_sleep": 1
+      },
+      {
+        "client": "B",
+        "expected_version": 1,
+        "new_value": 11,
+        "http_ok": true,
+        "resp": {
+          "ok": true,
+          "version": 3,
+          "observed_version": 1,
+          "ablate": true
+        },
+        "latency_ms": 81.9,
+        "observed_before_sleep": 1
+      }
+    ],
+    "ablate_final": {
+      "value": 11,
+      "version": 3,
+      "writer": 1,
+      "ts": 1796804907.76969
+    },
+    "lost_update_when_ablate": true,
+    "correct": true
+  },
+  "guarantees": [
+    {
+      "name": "CAS 原子性 / 线性一致（单主键）",
+      "status": "KEPT",
+      "why": "应用前在锁内二次比较版本，只有一个请求通过"
+    },
+    {
+      "name": "丢失更新防护",
+      "status": "KEPT",
+      "why": "冲突方收到 409 语义并重试"
+    },
+    {
+      "name": "删除版本比较后",
+      "status": "VIOLATED（演示）",
+      "why": "两个写都成功，最终 11 而非 12"
+    }
+  ],
+  "conclusion": "正常路径下并发 CAS 1 成功 1 冲突，重试后 12；删掉版本比较后两个都报成功，最终仍是 11（丢失一次 +1）",
+  "verdict": "PASS",
+  "chart": {
+    "type": "bar",
+    "title": "并发 CAS 成功/失败次数（实测）",
+    "labels": [
+      "正常版本比较",
+      "删除版本比较"
+    ],
+    "series": [
+      {
+        "name": "成功",
+        "values": [
+          1,
+          2
+        ]
+      },
+      {
+        "name": "冲突失败",
+        "values": [
+          1,
+          0
+        ]
+      }
+    ]
+  },
+  "logs": [
+    "[node1 16:28:24] WAL replay done: 0 ops, 0 keys",
+    "[node1 16:28:24] node 1 listening on 7001, peers=['2', '3', '4']"
+  ],
+  "finished_at": "2026-12-09 16:28:28"
+}

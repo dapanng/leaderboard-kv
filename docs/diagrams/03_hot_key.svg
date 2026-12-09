@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+<defs>
+<marker id="ac" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#E8725C"/></marker>
+<marker id="am" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#58A98C"/></marker>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#9A8F83"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 z" fill="#C0392B"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="420" rx="18" fill="#FFFDF9" stroke="#EADFD2" stroke-width="1.5"/>
+<text x="40" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="17" fill="#3C3A35" text-anchor="start" font-weight="700">实验三 · 单 key 占 50% 请求：热点分片</text>
+<text x="1156" y="36" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#9A8F83" text-anchor="end">PASS · p7 总分 600 = 600</text>
+<rect x="40" y="66" width="520" height="210" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="54" y="90" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">单分片：p7 全部写到一个 key</text>
+<rect x="64" y="110" width="110" height="52" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="119.0" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#B85C45" text-anchor="middle" font-weight="700">p7</text>
+<text x="119.0" y="156" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">50% 写</text>
+<line x1="174" y1="136" x2="214" y2="136" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="214" y="110" width="150" height="52" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="289.0" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#3C3A35" text-anchor="middle" font-weight="700">lb:p7</text>
+<text x="289.0" y="156" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">1 个分片</text>
+<line x1="364" y1="136" x2="404" y2="136" stroke="#E8725C" stroke-width="2" marker-end="url(#ac)"/>
+<rect x="404" y="110" width="130" height="52" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="469.0" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#B85C45" text-anchor="middle" font-weight="700">node1</text>
+<text x="469.0" y="156" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">承载 68.8%</text>
+<text x="64" y="184" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">600 次热点写全压在 node1，其他写再分给三节点</text>
+<rect x="64" y="206" width="150" height="52" rx="10" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="139" y="226" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#B85C45" text-anchor="middle" font-weight="700">68.8%</text>
+<text x="139" y="248" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">node1 写占比</text>
+<rect x="226" y="206" width="150" height="52" rx="10" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="301" y="226" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#B85C45" text-anchor="middle" font-weight="700">18.8%</text>
+<text x="301" y="248" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">node2 写占比</text>
+<rect x="388" y="206" width="150" height="52" rx="10" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="463" y="226" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#B85C45" text-anchor="middle" font-weight="700">12.5%</text>
+<text x="463" y="248" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">node3 写占比</text>
+<rect x="640" y="66" width="520" height="210" rx="12" fill="#FFFFFF" stroke="#EADFD2" stroke-width="1.2"/>
+<text x="654" y="90" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="14" fill="#3C3A35" text-anchor="start" font-weight="700">8 分片：同一个玩家拆成 8 个 key</text>
+<rect x="664" y="110" width="110" height="52" rx="12" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="719.0" y="136" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12" fill="#2F7D63" text-anchor="middle" font-weight="700">p7</text>
+<text x="719.0" y="156" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6B6156" text-anchor="middle">50% 写</text>
+<line x1="774" y1="136" x2="800" y2="136" stroke="#58A98C" stroke-width="2" marker-end="url(#am)"/>
+<rect x="800" y="96" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="826" y="120" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S0</text>
+<rect x="862" y="96" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="888" y="120" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S1</text>
+<rect x="924" y="96" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="950" y="120" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S2</text>
+<rect x="986" y="96" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="1012" y="120" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S3</text>
+<rect x="800" y="144" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="826" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S4</text>
+<rect x="862" y="144" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="888" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S5</text>
+<rect x="924" y="144" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="950" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S6</text>
+<rect x="986" y="144" width="52" height="38" rx="8" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="1012" y="168" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#2F7D63" text-anchor="middle" font-weight="700">S7</text>
+<text x="800" y="186" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10" fill="#6B6156" text-anchor="start">shard i → 节点 (i mod 3)+1：3 / 3 / 2</text>
+<rect x="664" y="206" width="150" height="52" rx="10" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="739" y="226" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#2F7D63" text-anchor="middle" font-weight="700">37.5%</text>
+<text x="739" y="248" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">node1 写占比</text>
+<rect x="826" y="206" width="150" height="52" rx="10" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="901" y="226" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#2F7D63" text-anchor="middle" font-weight="700">37.5%</text>
+<text x="901" y="248" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">node2 写占比</text>
+<rect x="988" y="206" width="150" height="52" rx="10" fill="#E8F3EE" stroke="#BFDCCF" stroke-width="1.2"/>
+<text x="1063" y="226" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#2F7D63" text-anchor="middle" font-weight="700">25.0%</text>
+<text x="1063" y="248" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="9.5" fill="#6B6156" text-anchor="middle">node3 写占比</text>
+<rect x="40" y="296" width="1120" height="100" rx="12" fill="#FFEDE5" stroke="#F0C9BC" stroke-width="1.2"/>
+<text x="54" y="320" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="12.5" fill="#B85C45" text-anchor="start" font-weight="700">收益与边界</text>
+<text x="54" y="339.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">最大节点占比 68.8% → 37.5%，p7 总分两种模式都精确 600（分片读聚合不丢不重）</text>
+<text x="54" y="356.0" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">吞吐 318.4 → 302.7 ops/s（0.95×）：三进程共用一块磁盘，fsync 串行</text>
+<text x="54" y="372.5" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="10.5" fill="#6B6156" text-anchor="start">分片改善的是负载分布，不是单机 I/O 上限；独立磁盘的真实集群才可能兑现吞吐</text>
+</svg>

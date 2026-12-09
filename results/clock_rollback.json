@@ -1,0 +1,174 @@
+{
+  "name": "clock_rollback",
+  "title": "场景五：系统时间突然倒退一分钟",
+  "prediction": [
+    "逻辑版本决定新旧，物理时间只做展示",
+    "若按物理时钟 LWW，回拨会让新写被判旧而被拒绝",
+    "修复机制能在切回逻辑版本后收敛"
+  ],
+  "injections": [
+    {
+      "target": "node2",
+      "fault": "clock_offset=-60s（墙钟回拨）"
+    },
+    {
+      "target": "node1/node2",
+      "fault": "conflict_mode 从 logical 切到 physical 再切回"
+    }
+  ],
+  "steps": [
+    {
+      "action": "node2 时钟拨慢 60s 后写 B；逻辑版本模式下两侧读到一样的新值",
+      "observed": {
+        "node1": {
+          "value": "B-node2-rolledback",
+          "version": 2,
+          "writer": 2,
+          "ts": 1796804852.1406474
+        },
+        "node2": {
+          "value": "B-node2-rolledback",
+          "version": 2,
+          "writer": 2,
+          "ts": 1796804852.1406474
+        },
+        "node2_clock_offset": -60.0
+      }
+    },
+    {
+      "action": "node1 切换为纯物理时钟 LWW 后，仍为逻辑模式的 node2 用回拨后的旧时间戳写 D",
+      "observed": {
+        "node1": {
+          "value": "C-node1-fresh",
+          "version": 3,
+          "writer": 1,
+          "ts": 1796804913.211855
+        },
+        "node2": {
+          "value": "D-clock-behind",
+          "version": 4,
+          "writer": 2,
+          "ts": 1796804854.247698
+        },
+        "checksums": {
+          "node1": "3fd0504bc2b89a165301d7c9160acbfc",
+          "node2": "e18b7a19b179e2b4a1d6971be30bc8bd",
+          "node3": "e18b7a19b179e2b4a1d6971be30bc8bd"
+        },
+        "node1_last_repl_log": []
+      }
+    },
+    {
+      "action": "node1 切回逻辑版本后，由 node2 重新推送被拒绝的 op（读修复）",
+      "observed": {
+        "resend": {
+          "ok": true,
+          "pushed": 1
+        },
+        "node1": {
+          "value": "D-clock-behind",
+          "version": 4,
+          "writer": 2,
+          "ts": 1796804854.247698
+        },
+        "node2": {
+          "value": "D-clock-behind",
+          "version": 4,
+          "writer": 2,
+          "ts": 1796804854.247698
+        },
+        "checksums_equal": true
+      }
+    }
+  ],
+  "metrics": {
+    "logical_mode": {
+      "node1": {
+        "value": "B-node2-rolledback",
+        "version": 2,
+        "writer": 2,
+        "ts": 1796804852.1406474
+      },
+      "node2": {
+        "value": "B-node2-rolledback",
+        "version": 2,
+        "writer": 2,
+        "ts": 1796804852.1406474
+      }
+    },
+    "physical_mode": {
+      "node1": {
+        "value": "C-node1-fresh",
+        "version": 3,
+        "writer": 1,
+        "ts": 1796804913.211855
+      },
+      "node2": {
+        "value": "D-clock-behind",
+        "version": 4,
+        "writer": 2,
+        "ts": 1796804854.247698
+      },
+      "diverged": true
+    },
+    "after_logical_repair": {
+      "node1": {
+        "value": "D-clock-behind",
+        "version": 4,
+        "writer": 2,
+        "ts": 1796804854.247698
+      },
+      "node2": {
+        "value": "D-clock-behind",
+        "version": 4,
+        "writer": 2,
+        "ts": 1796804854.247698
+      },
+      "converged": true,
+      "checksums_equal": true
+    },
+    "rejected_by_physical_clock": true
+  },
+  "guarantees": [
+    {
+      "name": "时钟回拨下的事件顺序",
+      "status": "KEPT（逻辑版本）",
+      "why": "版本号单调递增，不依赖墙钟；回拨仅影响展示时间戳"
+    },
+    {
+      "name": "纯物理时钟 LWW 的正确性",
+      "status": "VIOLATED（对照）",
+      "why": "node2 的新写 D 墙钟比 node1 的 C 早 60s，被 node1 按时间判为旧值拒绝"
+    },
+    {
+      "name": "分歧可修复",
+      "status": "KEPT",
+      "why": "切回逻辑版本后补拉 op，三副本重新收敛"
+    }
+  ],
+  "conclusion": "回拨的 node2 写入在逻辑模式下正常生效；切成纯物理时钟后，node1 认为 D 比自己的 C 旧而拒绝，两端出现分歧；切回逻辑版本并补拉后收敛",
+  "verdict": "PASS",
+  "chart": null,
+  "logs": [
+    "[node1 16:28:28] WAL replay done: 0 ops, 0 keys",
+    "[node1 16:28:28] node 1 listening on 7001, peers=['2', '3', '4']",
+    "[node1 16:28:32] recv op ver=2 key=clock:demo applied",
+    "[node1 16:28:32] catch-up complete",
+    "[node1 16:28:34] recv op ver=4 key=clock:demo ignored_stale",
+    "[node1 16:28:35] recv op ver=4 key=clock:demo applied",
+    "[node2 16:28:29] WAL replay done: 0 ops, 0 keys",
+    "[node2 16:28:29] node 2 listening on 7002, peers=['1', '3', '4']",
+    "[node2 16:28:31] recv op ver=1 key=clock:demo applied",
+    "[node2 16:28:32] catch-up complete",
+    "[node2 16:28:33] recv op ver=3 key=clock:demo applied",
+    "[node2 16:28:37] resend 1 ops (respecting current fault rules)",
+    "[node3 16:28:29] WAL replay done: 0 ops, 0 keys",
+    "[node3 16:28:29] node 3 listening on 7003, peers=['1', '2', '4']",
+    "[node3 16:28:31] recv op ver=1 key=clock:demo applied",
+    "[node3 16:28:31] catch-up complete",
+    "[node3 16:28:32] recv op ver=2 key=clock:demo applied",
+    "[node3 16:28:33] recv op ver=3 key=clock:demo applied",
+    "[node3 16:28:34] recv op ver=4 key=clock:demo applied"
+  ],
+  "finished_at": "2026-12-09 16:28:39"
+}

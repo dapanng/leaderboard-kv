@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560">
+<defs>
+<marker id="ab" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#111"/></marker>
+<marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#C0392B"/></marker>
+<marker id="ag" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#2E7D32"/></marker>
+</defs>
+<rect x="0" y="0" width="1000" height="560" fill="#FFFFFF"/>
+<text x="960" y="30" font-family="Microsoft YaHei, sans-serif" font-size="10" fill="#666666" text-anchor="end">图 1</text>
+<rect x="40" y="190" width="140" height="64" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+<text x="110.0" y="216" font-family="Microsoft YaHei, sans-serif" font-size="13" fill="#111111" text-anchor="middle" font-weight="700">客户端</text>
+<rect x="260" y="80" width="170" height="90" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+<text x="345.0" y="106" font-family="Microsoft YaHei, sans-serif" font-size="14" fill="#111111" text-anchor="middle" font-weight="700">N1</text>
+<text x="345.0" y="126" font-family="Microsoft YaHei, sans-serif" font-size="11" fill="#666666" text-anchor="middle">7001</text>
+<rect x="520" y="80" width="170" height="90" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+<text x="605.0" y="106" font-family="Microsoft YaHei, sans-serif" font-size="14" fill="#111111" text-anchor="middle" font-weight="700">N2</text>
+<text x="605.0" y="126" font-family="Microsoft YaHei, sans-serif" font-size="11" fill="#666666" text-anchor="middle">7002</text>
+<rect x="780" y="80" width="170" height="90" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+<text x="865.0" y="106" font-family="Microsoft YaHei, sans-serif" font-size="14" fill="#111111" text-anchor="middle" font-weight="700">N3</text>
+<text x="865.0" y="126" font-family="Microsoft YaHei, sans-serif" font-size="11" fill="#666666" text-anchor="middle">7003</text>
+<line x1="180" y1="222" x2="258" y2="170" stroke="#111111" stroke-width="1.8" marker-end="url(#ab)"/>
+<line x1="430" y1="125" x2="518" y2="125" stroke="#111111" stroke-width="1.8" marker-end="url(#ab)"/>
+<line x1="690" y1="125" x2="776" y2="125" stroke="#C0392B" stroke-width="1.8" marker-end="url(#ar)" stroke-dasharray="6 4"/>
+<text x="742" y="108" font-family="Microsoft YaHei, sans-serif" font-size="10.5" fill="#C0392B" text-anchor="middle" font-weight="700">复制失败</text>
+<circle cx="962" cy="94" r="12" fill="#fff" stroke="#C0392B" stroke-width="2"/><path d="M957,89 L967,99 M967,89 L957,99" stroke="#C0392B" stroke-width="2"/><text x="345" y="196" font-family="Microsoft YaHei, sans-serif" font-size="16" fill="#111111" text-anchor="middle" font-weight="700">40</text>
+<text x="605" y="196" font-family="Microsoft YaHei, sans-serif" font-size="16" fill="#111111" text-anchor="middle" font-weight="700">40</text>
+<text x="865" y="196" font-family="Microsoft YaHei, sans-serif" font-size="14" fill="#C0392B" text-anchor="middle" font-weight="700">down</text>
+<text x="345" y="250" font-family="Microsoft YaHei, sans-serif" font-size="12" fill="#666666" text-anchor="middle">宕机期间：40 / 40 / down</text>
+<line x1="865" y1="200" x2="865" y2="286" stroke="#2E7D32" stroke-width="1.8" marker-end="url(#ag)" stroke-dasharray="6 4"/>
+<rect x="730" y="288" width="270" height="72" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+<text x="865" y="312" font-family="Microsoft YaHei, sans-serif" font-size="13" fill="#2E7D32" text-anchor="middle" font-weight="700">N3 重启</text>
+<text x="865" y="336" font-family="Microsoft YaHei, sans-serif" font-size="10.5" fill="#666666" text-anchor="middle">回放 WAL 30 条 + 补拉 10 条</text>
+<text x="40" y="330" font-family="Microsoft YaHei, sans-serif" font-size="12" fill="#111111" text-anchor="start" font-weight="700">写不中断：快路径只等本地 fsync</text>
+<text x="40" y="356" font-family="Microsoft YaHei, sans-serif" font-size="11" fill="#666666" text-anchor="start">降级：宕机副本读不到；另外两份仍在</text>
+<rect x="260" y="400" width="520" height="56" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="520" y="424" font-family="Microsoft YaHei, sans-serif" font-size="13" fill="#2E7D32" text-anchor="middle" font-weight="700">恢复后：40 / 40 / 40，md5 一致</text>
+<text x="520" y="446" font-family="Microsoft YaHei, sans-serif" font-size="10.5" fill="#666666" text-anchor="middle">校验和一致 = 回放 + 补拉没有丢写、没有重复应用</text>
+</svg>

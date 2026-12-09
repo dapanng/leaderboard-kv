@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500">
+<defs>
+<marker id="ab" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#111"/></marker>
+<marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#C0392B"/></marker>
+<marker id="ag" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#2E7D32"/></marker>
+</defs>
+<rect x="0" y="0" width="1000" height="500" fill="#FFFFFF"/>
+<text x="960" y="30" font-family="Microsoft YaHei, sans-serif" font-size="10" fill="#666666" text-anchor="end">图 0</text>
+<rect x="40" y="200" width="150" height="64" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+<text x="115.0" y="226" font-family="Microsoft YaHei, sans-serif" font-size="13" fill="#111111" text-anchor="middle" font-weight="700">客户端</text>
+<text x="115.0" y="246" font-family="Microsoft YaHei, sans-serif" font-size="10" fill="#666666" text-anchor="middle">任意节点可写</text>
+<rect x="260" y="90" width="170" height="84" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+<text x="345.0" y="116" font-family="Microsoft YaHei, sans-serif" font-size="14" fill="#111111" text-anchor="middle" font-weight="700">N1</text>
+<text x="345.0" y="136" font-family="Microsoft YaHei, sans-serif" font-size="11" fill="#666666" text-anchor="middle">7001</text>
+<rect x="540" y="90" width="170" height="84" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+<text x="625.0" y="116" font-family="Microsoft YaHei, sans-serif" font-size="14" fill="#111111" text-anchor="middle" font-weight="700">N2</text>
+<text x="625.0" y="136" font-family="Microsoft YaHei, sans-serif" font-size="11" fill="#666666" text-anchor="middle">7002</text>
+<rect x="820" y="90" width="170" height="84" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+<text x="905.0" y="116" font-family="Microsoft YaHei, sans-serif" font-size="14" fill="#111111" text-anchor="middle" font-weight="700">N3</text>
+<text x="905.0" y="136" font-family="Microsoft YaHei, sans-serif" font-size="11" fill="#666666" text-anchor="middle">7003</text>
+<line x1="190" y1="224" x2="258" y2="150" stroke="#111111" stroke-width="1.8" marker-end="url(#ab)"/>
+<text x="198" y="198" font-family="Microsoft YaHei, sans-serif" font-size="12" fill="#111111" text-anchor="start" font-weight="700">写</text>
+<line x1="430" y1="132" x2="538" y2="132" stroke="#111111" stroke-width="1.8" marker-end="url(#ab)"/>
+<line x1="710" y1="132" x2="818" y2="132" stroke="#111111" stroke-width="1.8" marker-end="url(#ab)"/>
+<text x="484" y="120" font-family="Microsoft YaHei, sans-serif" font-size="10.5" fill="#666666" text-anchor="start">异步复制</text>
+<text x="764" y="120" font-family="Microsoft YaHei, sans-serif" font-size="10.5" fill="#666666" text-anchor="start">异步复制</text>
+<text x="40" y="300" font-family="Microsoft YaHei, sans-serif" font-size="12" fill="#666666" text-anchor="start">读：只读本节点，可能旧（允许）</text>
+<text x="260" y="230" font-family="Microsoft YaHei, sans-serif" font-size="12" fill="#111111" text-anchor="start" font-weight="700">快路径：本地 WAL fsync → ack 1 个节点</text>
+<text x="260" y="256" font-family="Microsoft YaHei, sans-serif" font-size="12" fill="#111111" text-anchor="start" font-weight="700">安全路径：同步再等 1 副本 → 2/3 quorum</text>
+<rect x="260" y="300" width="700" height="86" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="280" y="326" font-family="Microsoft YaHei, sans-serif" font-size="11" fill="#666666" text-anchor="start">维护：WAL 先落盘 · (version, writer) 定新旧 · applied 表按 op_id 去重</text>
+<text x="280" y="350" font-family="Microsoft YaHei, sans-serif" font-size="11" fill="#666666" text-anchor="start">三副本全量分片；无 leader；恢复靠 WAL 回放 + resend 补差集</text>
+</svg>
