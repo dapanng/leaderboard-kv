@@ -121,7 +121,7 @@ tools/                   PPT/DOCX 生成脚本
 ## 交付物
 
 - `docs/实验报告.md` / `docs/Leaderboard-KV-实验报告.docx` / `.pdf`：完整报告（真实数据 + 踩坑记录 + 截图）
-- `slides/Leaderboard-KV-报告.pptx`：18 页，原风格 + 详细可照读文字 + 真实终端/VS Code 截图 + 演讲者备注
+- `slides/Leaderboard-KV-报告.pptx`：18 页，简洁可爱风（奶油底色 + 马卡龙配色 + 大圆角）+ 详细可照读文字 + 真实终端/VS Code 截图 + 演讲者备注
 - `slides/Leaderboard-KV-详细版.pptx`：26 页详细版（本地保留，内嵌 5:06 演示视频，因 GitHub 单文件 100MB 限制未随仓库上传；截图已替换为真实终端截图）
 - `docs/演讲稿.md`：逐页讲稿
 - `docs/典型问题回答.md`：课程六问 + 逐页预期追问
