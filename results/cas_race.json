@@ -27,13 +27,13 @@
             "new_value": 11,
             "http_ok": true,
             "resp": {
-              "ok": false,
-              "conflict": true,
-              "observed_version": 2,
-              "seen_before_sleep": 1
+              "ok": true,
+              "version": 2,
+              "observed_version": 1,
+              "ablate": false
             },
-            "latency_ms": 117.0,
-            "observed_before_sleep": 2
+            "latency_ms": 94.1,
+            "observed_before_sleep": 1
           },
           {
             "client": "B",
@@ -41,20 +41,20 @@
             "new_value": 11,
             "http_ok": true,
             "resp": {
-              "ok": true,
-              "version": 2,
-              "observed_version": 1,
-              "ablate": false
+              "ok": false,
+              "conflict": true,
+              "observed_version": 2,
+              "seen_before_sleep": 1
             },
-            "latency_ms": 116.4,
-            "observed_before_sleep": 1
+            "latency_ms": 140.3,
+            "observed_before_sleep": 2
           }
         ],
         "final_cell": {
           "value": 11,
           "version": 2,
           "writer": 1,
-          "ts": 1796892283.0272334
+          "ts": 1796893343.2208269
         },
         "success": 1,
         "conflicts": 1
@@ -74,7 +74,7 @@
           "value": 12,
           "version": 3,
           "writer": 1,
-          "ts": 1796892283.6532357
+          "ts": 1796893343.9410667
         }
       }
     },
@@ -89,11 +89,11 @@
             "http_ok": true,
             "resp": {
               "ok": true,
-              "version": 2,
+              "version": 3,
               "observed_version": 1,
               "ablate": true
             },
-            "latency_ms": 63.7,
+            "latency_ms": 113.2,
             "observed_before_sleep": 1
           },
           {
@@ -103,11 +103,11 @@
             "http_ok": true,
             "resp": {
               "ok": true,
-              "version": 3,
+              "version": 2,
               "observed_version": 1,
               "ablate": true
             },
-            "latency_ms": 87.9,
+            "latency_ms": 80.0,
             "observed_before_sleep": 1
           }
         ],
@@ -115,7 +115,7 @@
           "value": 11,
           "version": 3,
           "writer": 1,
-          "ts": 1796892286.7102094
+          "ts": 1796893347.010956
         },
         "both_reported_success": true,
         "lost_update": true
@@ -130,13 +130,13 @@
         "new_value": 11,
         "http_ok": true,
         "resp": {
-          "ok": false,
-          "conflict": true,
-          "observed_version": 2,
-          "seen_before_sleep": 1
+          "ok": true,
+          "version": 2,
+          "observed_version": 1,
+          "ablate": false
         },
-        "latency_ms": 117.0,
-        "observed_before_sleep": 2
+        "latency_ms": 94.1,
+        "observed_before_sleep": 1
       },
       {
         "client": "B",
@@ -144,20 +144,20 @@
         "new_value": 11,
         "http_ok": true,
         "resp": {
-          "ok": true,
-          "version": 2,
-          "observed_version": 1,
-          "ablate": false
+          "ok": false,
+          "conflict": true,
+          "observed_version": 2,
+          "seen_before_sleep": 1
         },
-        "latency_ms": 116.4,
-        "observed_before_sleep": 1
+        "latency_ms": 140.3,
+        "observed_before_sleep": 2
       }
     ],
     "normal_final": {
       "value": 12,
       "version": 3,
       "writer": 1,
-      "ts": 1796892283.6532357
+      "ts": 1796893343.9410667
     },
     "ablate_race": [
       {
@@ -167,11 +167,11 @@
         "http_ok": true,
         "resp": {
           "ok": true,
-          "version": 2,
+          "version": 3,
           "observed_version": 1,
           "ablate": true
         },
-        "latency_ms": 63.7,
+        "latency_ms": 113.2,
         "observed_before_sleep": 1
       },
       {
@@ -181,11 +181,11 @@
         "http_ok": true,
         "resp": {
           "ok": true,
-          "version": 3,
+          "version": 2,
           "observed_version": 1,
           "ablate": true
         },
-        "latency_ms": 87.9,
+        "latency_ms": 80.0,
         "observed_before_sleep": 1
       }
     ],
@@ -193,7 +193,7 @@
       "value": 11,
       "version": 3,
       "writer": 1,
-      "ts": 1796892286.7102094
+      "ts": 1796893347.010956
     },
     "lost_update_when_ablate": true,
     "correct": true
@@ -242,8 +242,8 @@
     ]
   },
   "logs": [
-    "[node1 16:44:44] WAL replay done: 0 ops, 0 keys",
-    "[node1 16:44:44] node 1 listening on 7001, peers=['2', '3', '4']"
+    "[node1 17:02:24] WAL replay done: 0 ops, 0 keys",
+    "[node1 17:02:24] node 1 listening on 7001, peers=['2', '3', '4']"
   ],
-  "finished_at": "2026-12-10 16:44:47"
+  "finished_at": "2026-12-10 17:02:27"
 }

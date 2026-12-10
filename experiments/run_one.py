@@ -9,7 +9,10 @@ import sys
 import time
 import urllib.request
 
-from logutil import log
+try:
+    from .logutil import log
+except ImportError:
+    from logutil import log
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "http://127.0.0.1:9000"

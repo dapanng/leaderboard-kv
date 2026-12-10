@@ -16,8 +16,8 @@
     {
       "action": "基线：p7 单分片，1200 次写（50% 热点）",
       "observed": {
-        "ops_per_sec": 209.4,
-        "seconds": 5.731,
+        "ops_per_sec": 214.8,
+        "seconds": 5.585,
         "writes_per_node": {
           "node1": 825,
           "node2": 225,
@@ -36,8 +36,8 @@
     {
       "action": "8 分片：同样 1200 次写（50% 热点）",
       "observed": {
-        "ops_per_sec": 210.7,
-        "seconds": 5.694,
+        "ops_per_sec": 211.5,
+        "seconds": 5.674,
         "writes_per_node": {
           "node1": 450,
           "node2": 450,
@@ -50,7 +50,7 @@
         },
         "p7_sum": 600.0,
         "errors": 0,
-        "convergence_seconds": 0.04
+        "convergence_seconds": 0.1
       }
     }
   ],
@@ -59,8 +59,8 @@
     "hot_ops": 600,
     "baseline": {
       "mode": "single",
-      "seconds": 5.731,
-      "ops_per_sec": 209.4,
+      "seconds": 5.585,
+      "ops_per_sec": 214.8,
       "errors": 0,
       "writes_per_node": {
         "node1": 825,
@@ -75,9 +75,9 @@
         "node3": 12.5
       },
       "checksums": {
-        "node1": "27614ed5b5fb9335672659653dcb866a",
-        "node2": "27614ed5b5fb9335672659653dcb866a",
-        "node3": "27614ed5b5fb9335672659653dcb866a"
+        "node1": "d900c866dd310bebbabdb5375b31c434",
+        "node2": "d900c866dd310bebbabdb5375b31c434",
+        "node3": "d900c866dd310bebbabdb5375b31c434"
       },
       "convergence_seconds": 0.08,
       "sums_per_node": {
@@ -88,8 +88,8 @@
     },
     "sharded": {
       "mode": "sharded8",
-      "seconds": 5.694,
-      "ops_per_sec": 210.7,
+      "seconds": 5.674,
+      "ops_per_sec": 211.5,
       "errors": 0,
       "writes_per_node": {
         "node1": 450,
@@ -104,18 +104,18 @@
         "node3": 25.0
       },
       "checksums": {
-        "node1": "e06dc897f1b6c88c5a662de4e8a6b0d5",
-        "node2": "e06dc897f1b6c88c5a662de4e8a6b0d5",
-        "node3": "e06dc897f1b6c88c5a662de4e8a6b0d5"
+        "node1": "d1abfa2318d2c9c4d034b96d82e16651",
+        "node2": "d1abfa2318d2c9c4d034b96d82e16651",
+        "node3": "d1abfa2318d2c9c4d034b96d82e16651"
       },
-      "convergence_seconds": 0.04,
+      "convergence_seconds": 0.1,
       "sums_per_node": {
         "node1": 600.0,
         "node2": 600.0,
         "node3": 600.0
       }
     },
-    "speedup": 1.01,
+    "speedup": 0.98,
     "max_node_share_before": 68.8,
     "max_node_share_after": 37.5,
     "correct_sum_both": true,
@@ -134,8 +134,8 @@
     },
     {
       "name": "吞吐",
-      "status": "KEPT",
-      "why": "实测 209.4 -> 210.7 ops/s（1.01x）"
+      "status": "DEGRADED",
+      "why": "实测 214.8 -> 211.5 ops/s（0.98x）"
     },
     {
       "name": "读一致性",
@@ -143,7 +143,7 @@
       "why": "读求和可能滞后于最新写（场景允许）"
     }
   ],
-  "conclusion": "50% 流量集中到 p7：单分片时 node1 承担 68.8% 的写、吞吐 209.4 ops/s；8 分片后最大节点占比 37.5%、吞吐 210.7 ops/s（1.01x），p7 总分两种模式都准确等于 600",
+  "conclusion": "50% 流量集中到 p7：单分片时 node1 承担 68.8% 的写、吞吐 214.8 ops/s；8 分片后最大节点占比 37.5%、吞吐 211.5 ops/s（0.98x），p7 总分两种模式都准确等于 600",
   "verdict": "PASS",
   "chart": {
     "type": "bar",
@@ -173,30 +173,30 @@
     ]
   },
   "logs": [
-    "[node1 16:44:36] recv op ver=812 key=lb:p12:1 applied",
-    "[node1 16:44:36] recv op ver=815 key=lb:p7:1 applied",
-    "[node1 16:44:36] recv op ver=816 key=lb:p7:4 applied",
-    "[node1 16:44:36] recv op ver=817 key=lb:p7:5 applied",
-    "[node1 16:44:36] recv op ver=818 key=lb:p3:4 applied",
-    "[node1 16:44:36] recv op ver=819 key=lb:p7:7 applied",
-    "[node1 16:44:36] recv op ver=820 key=lb:p6:7 applied",
-    "[node1 16:44:36] recv op ver=821 key=lb:p4:5 applied",
-    "[node2 16:44:36] recv op ver=813 key=lb:p7:2 applied",
-    "[node2 16:44:36] recv op ver=814 key=lb:p1:2 applied",
-    "[node2 16:44:36] recv op ver=812 key=lb:p7:3 applied",
-    "[node2 16:44:36] recv op ver=815 key=lb:p2:3 applied",
-    "[node2 16:44:36] recv op ver=817 key=lb:p7:5 applied",
-    "[node2 16:44:36] recv op ver=821 key=lb:p4:5 applied",
-    "[node2 16:44:36] recv op ver=822 key=lb:p7:6 applied",
-    "[node2 16:44:36] recv op ver=821 key=lb:p5:6 applied",
-    "[node3 16:44:36] recv op ver=815 key=lb:p7:1 applied",
-    "[node3 16:44:36] recv op ver=815 key=lb:p2:3 applied",
-    "[node3 16:44:36] recv op ver=816 key=lb:p7:4 applied",
-    "[node3 16:44:36] recv op ver=818 key=lb:p3:4 applied",
-    "[node3 16:44:36] recv op ver=820 key=lb:p6:7 applied",
-    "[node3 16:44:36] recv op ver=821 key=lb:p5:6 applied",
-    "[node3 16:44:36] recv op ver=822 key=lb:p7:6 applied",
-    "[node3 16:44:36] recv op ver=819 key=lb:p7:7 applied"
+    "[node1 17:02:16] recv op ver=807 key=lb:p1:2 applied",
+    "[node1 17:02:16] recv op ver=809 key=lb:p7:2 applied",
+    "[node1 17:02:16] recv op ver=809 key=lb:p7:4 applied",
+    "[node1 17:02:17] recv op ver=811 key=lb:p7:7 applied",
+    "[node1 17:02:17] recv op ver=811 key=lb:p7:5 applied",
+    "[node1 17:02:17] recv op ver=812 key=lb:p3:4 applied",
+    "[node1 17:02:17] recv op ver=812 key=lb:p4:5 applied",
+    "[node1 17:02:17] recv op ver=813 key=lb:p6:7 applied",
+    "[node2 17:02:16] recv op ver=807 key=lb:p1:2 applied",
+    "[node2 17:02:16] recv op ver=808 key=lb:p7:3 applied",
+    "[node2 17:02:17] recv op ver=809 key=lb:p2:3 applied",
+    "[node2 17:02:17] recv op ver=809 key=lb:p7:2 applied",
+    "[node2 17:02:17] recv op ver=810 key=lb:p7:6 applied",
+    "[node2 17:02:17] recv op ver=811 key=lb:p7:5 applied",
+    "[node2 17:02:17] recv op ver=812 key=lb:p4:5 applied",
+    "[node2 17:02:17] recv op ver=814 key=lb:p5:6 applied",
+    "[node3 17:02:16] recv op ver=807 key=lb:p12:1 applied",
+    "[node3 17:02:16] recv op ver=809 key=lb:p2:3 applied",
+    "[node3 17:02:16] recv op ver=809 key=lb:p7:4 applied",
+    "[node3 17:02:16] recv op ver=810 key=lb:p7:6 applied",
+    "[node3 17:02:16] recv op ver=811 key=lb:p7:7 applied",
+    "[node3 17:02:16] recv op ver=812 key=lb:p3:4 applied",
+    "[node3 17:02:16] recv op ver=813 key=lb:p6:7 applied",
+    "[node3 17:02:16] recv op ver=814 key=lb:p5:6 applied"
   ],
-  "finished_at": "2026-12-10 16:44:37"
+  "finished_at": "2026-12-10 17:02:18"
 }
