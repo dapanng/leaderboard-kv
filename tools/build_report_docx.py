@@ -266,15 +266,15 @@ def main():
     h(doc, "7. 复现方式与任务-文件对应")
     p(doc, "终端 1：python dashboard.py；终端 2：python experiments/run_all.py；浏览器打开 http://127.0.0.1:9000。", size=9.5)
     table(doc, [["任务", "场景名", "结果文件", "实现文件"],
-                ["1 副本宕机", "replica_crash", "results/replica_crash.json", "scen_faults.py"],
-                ["2 分区+重复", "partition_dup", "results/partition_dup.json", "scen_faults.py"],
-                ["3 延迟乱序", "delayed_reorder", "results/delayed_reorder.json", "scen_faults.py"],
-                ["4 重启丢内存", "restart_memory_loss", "results/restart_memory_loss.json", "scen_faults.py"],
-                ["5 迁移中断", "migration_crash", "results/migration_crash.json", "scen_migration.py"],
-                ["6 单 key 50%", "hot_key", "results/hot_key.json", "scen_bench.py"],
-                ["7 并发 CAS", "cas_race", "results/cas_race.json", "scen_consistency.py"],
-                ["8 时钟回拨", "clock_rollback", "results/clock_rollback.json", "scen_consistency.py"],
-                ["9 响应丢失", "lost_ack", "results/lost_ack.json", "scen_consistency.py"]],
+                ["1 副本宕机", "replica_crash", "results/replica_crash.json", "scen_replica_crash.py"],
+                ["2 分区+重复", "partition_dup", "results/partition_dup.json", "scen_partition_dup.py"],
+                ["3 延迟乱序", "delayed_reorder", "results/delayed_reorder.json", "scen_delayed_reorder.py"],
+                ["4 重启丢内存", "restart_memory_loss", "results/restart_memory_loss.json", "scen_restart_memory_loss.py"],
+                ["5 迁移中断", "migration_crash", "results/migration_crash.json", "scen_migration_crash.py"],
+                ["6 单 key 50%", "hot_key", "results/hot_key.json", "scen_hot_key.py"],
+                ["7 并发 CAS", "cas_race", "results/cas_race.json", "scen_cas_race.py"],
+                ["8 时钟回拨", "clock_rollback", "results/clock_rollback.json", "scen_clock_rollback.py"],
+                ["9 响应丢失", "lost_ack", "results/lost_ack.json", "scen_lost_ack.py"]],
           [3.0, 3.5, 6.2, 4.5], size=8.5)
     p(doc, "代码仓库：https://github.com/dapanng/leaderboard-kv", size=9.5, color=BLUE)
 

@@ -1,6 +1,6 @@
 {
   "name": "clock_rollback",
-  "title": "场景五：系统时间突然倒退一分钟",
+  "title": "场景八：系统时间突然倒退一分钟",
   "prediction": [
     "逻辑版本决定新旧，物理时间只做展示",
     "若按物理时钟 LWW，回拨会让新写被判旧而被拒绝",
@@ -24,13 +24,13 @@
           "value": "B-node2-rolledback",
           "version": 2,
           "writer": 2,
-          "ts": 1796804852.1406474
+          "ts": 1796891067.588228
         },
         "node2": {
           "value": "B-node2-rolledback",
           "version": 2,
           "writer": 2,
-          "ts": 1796804852.1406474
+          "ts": 1796891067.588228
         },
         "node2_clock_offset": -60.0
       }
@@ -42,13 +42,13 @@
           "value": "C-node1-fresh",
           "version": 3,
           "writer": 1,
-          "ts": 1796804913.211855
+          "ts": 1796891128.6558557
         },
         "node2": {
           "value": "D-clock-behind",
           "version": 4,
           "writer": 2,
-          "ts": 1796804854.247698
+          "ts": 1796891069.688523
         },
         "checksums": {
           "node1": "3fd0504bc2b89a165301d7c9160acbfc",
@@ -69,13 +69,13 @@
           "value": "D-clock-behind",
           "version": 4,
           "writer": 2,
-          "ts": 1796804854.247698
+          "ts": 1796891069.688523
         },
         "node2": {
           "value": "D-clock-behind",
           "version": 4,
           "writer": 2,
-          "ts": 1796804854.247698
+          "ts": 1796891069.688523
         },
         "checksums_equal": true
       }
@@ -87,13 +87,13 @@
         "value": "B-node2-rolledback",
         "version": 2,
         "writer": 2,
-        "ts": 1796804852.1406474
+        "ts": 1796891067.588228
       },
       "node2": {
         "value": "B-node2-rolledback",
         "version": 2,
         "writer": 2,
-        "ts": 1796804852.1406474
+        "ts": 1796891067.588228
       }
     },
     "physical_mode": {
@@ -101,13 +101,13 @@
         "value": "C-node1-fresh",
         "version": 3,
         "writer": 1,
-        "ts": 1796804913.211855
+        "ts": 1796891128.6558557
       },
       "node2": {
         "value": "D-clock-behind",
         "version": 4,
         "writer": 2,
-        "ts": 1796804854.247698
+        "ts": 1796891069.688523
       },
       "diverged": true
     },
@@ -116,13 +116,13 @@
         "value": "D-clock-behind",
         "version": 4,
         "writer": 2,
-        "ts": 1796804854.247698
+        "ts": 1796891069.688523
       },
       "node2": {
         "value": "D-clock-behind",
         "version": 4,
         "writer": 2,
-        "ts": 1796804854.247698
+        "ts": 1796891069.688523
       },
       "converged": true,
       "checksums_equal": true
@@ -150,25 +150,25 @@
   "verdict": "PASS",
   "chart": null,
   "logs": [
-    "[node1 16:28:28] WAL replay done: 0 ops, 0 keys",
-    "[node1 16:28:28] node 1 listening on 7001, peers=['2', '3', '4']",
-    "[node1 16:28:32] recv op ver=2 key=clock:demo applied",
-    "[node1 16:28:32] catch-up complete",
-    "[node1 16:28:34] recv op ver=4 key=clock:demo ignored_stale",
-    "[node1 16:28:35] recv op ver=4 key=clock:demo applied",
-    "[node2 16:28:29] WAL replay done: 0 ops, 0 keys",
-    "[node2 16:28:29] node 2 listening on 7002, peers=['1', '3', '4']",
-    "[node2 16:28:31] recv op ver=1 key=clock:demo applied",
-    "[node2 16:28:32] catch-up complete",
-    "[node2 16:28:33] recv op ver=3 key=clock:demo applied",
-    "[node2 16:28:37] resend 1 ops (respecting current fault rules)",
-    "[node3 16:28:29] WAL replay done: 0 ops, 0 keys",
-    "[node3 16:28:29] node 3 listening on 7003, peers=['1', '2', '4']",
-    "[node3 16:28:31] recv op ver=1 key=clock:demo applied",
-    "[node3 16:28:31] catch-up complete",
-    "[node3 16:28:32] recv op ver=2 key=clock:demo applied",
-    "[node3 16:28:33] recv op ver=3 key=clock:demo applied",
-    "[node3 16:28:34] recv op ver=4 key=clock:demo applied"
+    "[node1 16:25:24] WAL replay done: 0 ops, 0 keys",
+    "[node1 16:25:24] node 1 listening on 7001, peers=['2', '3', '4']",
+    "[node1 16:25:27] recv op ver=2 key=clock:demo applied",
+    "[node1 16:25:27] catch-up complete",
+    "[node1 16:25:29] recv op ver=4 key=clock:demo ignored_stale",
+    "[node1 16:25:31] recv op ver=4 key=clock:demo applied",
+    "[node2 16:25:24] WAL replay done: 0 ops, 0 keys",
+    "[node2 16:25:24] node 2 listening on 7002, peers=['1', '3', '4']",
+    "[node2 16:25:26] recv op ver=1 key=clock:demo applied",
+    "[node2 16:25:27] catch-up complete",
+    "[node2 16:25:28] recv op ver=3 key=clock:demo applied",
+    "[node2 16:25:33] resend 1 ops (respecting current fault rules)",
+    "[node3 16:25:25] WAL replay done: 0 ops, 0 keys",
+    "[node3 16:25:25] node 3 listening on 7003, peers=['1', '2', '4']",
+    "[node3 16:25:26] recv op ver=1 key=clock:demo applied",
+    "[node3 16:25:27] recv op ver=2 key=clock:demo applied",
+    "[node3 16:25:27] catch-up complete",
+    "[node3 16:25:28] recv op ver=3 key=clock:demo applied",
+    "[node3 16:25:29] recv op ver=4 key=clock:demo applied"
   ],
-  "finished_at": "2026-12-09 16:28:39"
+  "finished_at": "2026-12-10 16:25:35"
 }

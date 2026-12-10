@@ -1,6 +1,6 @@
 {
   "name": "lost_ack",
-  "title": "场景六：磁盘写成功，但响应在途中丢失",
+  "title": "场景九：磁盘写成功，但响应在途中丢失",
   "prediction": [
     "落盘成功但客户端收不到响应时，重试必须不重复计数",
     "幂等键让第二次请求返回 duplicate=true"
@@ -103,10 +103,9 @@
     ]
   },
   "logs": [
-    "[node1 16:28:40] WAL replay done: 0 ops, 0 keys",
-    "[node1 16:28:40] node 1 listening on 7001, peers=['2', '3', '4']",
-    "[node1 16:28:42] disk fsync ok, response dropped (模拟响应在途中丢失)",
-    "[node1 16:28:43] catch-up complete"
+    "[node1 16:25:35] WAL replay done: 0 ops, 0 keys",
+    "[node1 16:25:35] node 1 listening on 7001, peers=['2', '3', '4']",
+    "[node1 16:25:37] disk fsync ok, response dropped (模拟响应在途中丢失)"
   ],
-  "finished_at": "2026-12-09 16:28:43"
+  "finished_at": "2026-12-10 16:25:39"
 }

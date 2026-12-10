@@ -1,6 +1,6 @@
 {
   "name": "delayed_reorder",
-  "title": "场景八：消息延迟 10 秒后乱序到达",
+  "title": "场景三：消息延迟 10 秒后乱序到达",
   "prediction": [
     "链路正常但 node1→node2 每条复制延迟 10s + 抖动 3s，node2 短时间内读到旧值",
     "抖动使消息乱序到达；incr 可交换，set 用 (version, writer) 拒绝旧版本",
@@ -37,20 +37,20 @@
           "node2": 12.0,
           "node3": 12.0
         },
-        "out_of_order_first_applies": 10,
+        "out_of_order_first_applies": 9,
         "recv_versions_order": [
-          9,
           4,
+          3,
+          10,
+          7,
           5,
           12,
-          8,
           1,
-          6,
-          10,
+          9,
           11,
-          3,
+          6,
           2,
-          7
+          8
         ]
       }
     }
@@ -68,7 +68,7 @@
       "node2": 12.0,
       "node3": 12.0
     },
-    "out_of_order_first_applies": 10,
+    "out_of_order_first_applies": 9,
     "converged": true
   },
   "guarantees": [
@@ -93,7 +93,7 @@
       "why": "延迟到齐后三副本 12/12/12"
     }
   ],
-  "conclusion": "node1→node2 注入 10s 延迟 + 3s 抖动，1.2s 时 node2 读到旧值；12 条首应用中 10 条乱序，到齐后三副本 12/12/12",
+  "conclusion": "node1→node2 注入 10s 延迟 + 3s 抖动，1.2s 时 node2 读到旧值；12 条首应用中 9 条乱序，到齐后三副本 12/12/12",
   "verdict": "PASS",
   "chart": {
     "type": "bar",
@@ -123,25 +123,25 @@
     ]
   },
   "logs": [
-    "[node1 16:27:28] WAL replay done: 0 ops, 0 keys",
-    "[node1 16:27:28] node 1 listening on 7001, peers=['2', '3', '4']",
-    "[node1 16:27:31] catch-up complete",
-    "[node2 16:27:41] recv op ver=8 key=lb:p7:7 applied",
-    "[node2 16:27:41] recv op ver=1 key=lb:p7:0 applied",
-    "[node2 16:27:41] recv op ver=6 key=lb:p7:5 applied",
-    "[node2 16:27:41] recv op ver=10 key=lb:p7:1 applied",
-    "[node2 16:27:42] recv op ver=11 key=lb:p7:2 applied",
-    "[node2 16:27:42] recv op ver=3 key=lb:p7:2 applied",
-    "[node2 16:27:43] recv op ver=2 key=lb:p7:1 applied",
-    "[node2 16:27:43] recv op ver=7 key=lb:p7:6 applied",
-    "[node3 16:27:30] recv op ver=6 key=lb:p7:5 applied",
-    "[node3 16:27:30] recv op ver=7 key=lb:p7:6 applied",
-    "[node3 16:27:30] recv op ver=8 key=lb:p7:7 applied",
-    "[node3 16:27:30] recv op ver=9 key=lb:p7:0 applied",
-    "[node3 16:27:30] recv op ver=11 key=lb:p7:2 applied",
-    "[node3 16:27:30] recv op ver=10 key=lb:p7:1 applied",
-    "[node3 16:27:30] recv op ver=12 key=lb:p7:3 applied",
-    "[node3 16:27:31] catch-up complete"
+    "[node1 16:24:21] WAL replay done: 0 ops, 0 keys",
+    "[node1 16:24:21] node 1 listening on 7001, peers=['2', '3', '4']",
+    "[node1 16:24:24] catch-up complete",
+    "[node2 16:24:34] recv op ver=5 key=lb:p7:4 applied",
+    "[node2 16:24:34] recv op ver=12 key=lb:p7:3 applied",
+    "[node2 16:24:34] recv op ver=1 key=lb:p7:0 applied",
+    "[node2 16:24:35] recv op ver=9 key=lb:p7:0 applied",
+    "[node2 16:24:35] recv op ver=11 key=lb:p7:2 applied",
+    "[node2 16:24:35] recv op ver=6 key=lb:p7:5 applied",
+    "[node2 16:24:35] recv op ver=2 key=lb:p7:1 applied",
+    "[node2 16:24:36] recv op ver=8 key=lb:p7:7 applied",
+    "[node3 16:24:23] recv op ver=6 key=lb:p7:5 applied",
+    "[node3 16:24:23] recv op ver=7 key=lb:p7:6 applied",
+    "[node3 16:24:23] recv op ver=8 key=lb:p7:7 applied",
+    "[node3 16:24:23] recv op ver=9 key=lb:p7:0 applied",
+    "[node3 16:24:23] recv op ver=10 key=lb:p7:1 applied",
+    "[node3 16:24:23] recv op ver=11 key=lb:p7:2 applied",
+    "[node3 16:24:23] recv op ver=12 key=lb:p7:3 applied",
+    "[node3 16:24:24] catch-up complete"
   ],
-  "finished_at": "2026-12-09 16:27:46"
+  "finished_at": "2026-12-10 16:24:38"
 }

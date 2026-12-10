@@ -1,6 +1,6 @@
 {
   "name": "restart_memory_loss",
-  "title": "场景九：节点重启后丢失内存状态",
+  "title": "场景四：节点重启后丢失内存状态",
   "prediction": [
     "kill node2 后其全部内存态（计数器、故障配置、到达日志）随之丢失",
     "已落 WAL 的 key/值/版本与 applied 去重表由 WAL 回放重建，进程内计数器不会恢复",
@@ -22,10 +22,10 @@
       "observed": {
         "persistent": {
           "keys": 8,
-          "lamport": 16,
+          "lamport": 17,
           "oplog": 17,
           "p7_sum": 17.0,
-          "checksum": "2477de839b74145f978b1c454470e45b"
+          "checksum": "0ab6e2f7e567f50c7c001ffc517dfff9"
         },
         "volatile": {
           "writes_received": 5,
@@ -41,9 +41,9 @@
           "node3": 17.0
         },
         "checksums": {
-          "node1": "2477de839b74145f978b1c454470e45b",
-          "node2": "2477de839b74145f978b1c454470e45b",
-          "node3": "2477de839b74145f978b1c454470e45b"
+          "node1": "0ab6e2f7e567f50c7c001ffc517dfff9",
+          "node2": "0ab6e2f7e567f50c7c001ffc517dfff9",
+          "node3": "0ab6e2f7e567f50c7c001ffc517dfff9"
         }
       }
     },
@@ -58,10 +58,10 @@
       "observed": {
         "persistent": {
           "keys": 8,
-          "lamport": 16,
+          "lamport": 17,
           "oplog": 17,
           "p7_sum": 17.0,
-          "checksum": "2477de839b74145f978b1c454470e45b"
+          "checksum": "0ab6e2f7e567f50c7c001ffc517dfff9"
         },
         "volatile": {
           "writes_received": 0,
@@ -77,9 +77,9 @@
           "node3": 17.0
         },
         "checksums": {
-          "node1": "2477de839b74145f978b1c454470e45b",
-          "node2": "2477de839b74145f978b1c454470e45b",
-          "node3": "2477de839b74145f978b1c454470e45b"
+          "node1": "0ab6e2f7e567f50c7c001ffc517dfff9",
+          "node2": "0ab6e2f7e567f50c7c001ffc517dfff9",
+          "node3": "0ab6e2f7e567f50c7c001ffc517dfff9"
         }
       }
     },
@@ -102,17 +102,17 @@
   "metrics": {
     "persistent_before": {
       "keys": 8,
-      "lamport": 16,
+      "lamport": 17,
       "oplog": 17,
       "p7_sum": 17.0,
-      "checksum": "2477de839b74145f978b1c454470e45b"
+      "checksum": "0ab6e2f7e567f50c7c001ffc517dfff9"
     },
     "persistent_after": {
       "keys": 8,
-      "lamport": 16,
+      "lamport": 17,
       "oplog": 17,
       "p7_sum": 17.0,
-      "checksum": "2477de839b74145f978b1c454470e45b"
+      "checksum": "0ab6e2f7e567f50c7c001ffc517dfff9"
     },
     "volatile_before": {
       "writes_received": 5,
@@ -190,24 +190,24 @@
     ]
   },
   "logs": [
-    "[node1 16:27:46] node 1 listening on 7001, peers=['2', '3', '4']",
-    "[node1 16:27:48] recv op ver=1 key=lb:p7:2 applied",
-    "[node1 16:27:48] recv op ver=2 key=lb:p7:3 applied",
-    "[node1 16:27:48] recv op ver=3 key=lb:p7:4 applied",
-    "[node1 16:27:48] recv op ver=4 key=lb:p7:5 applied",
-    "[node1 16:27:48] recv op ver=5 key=lb:p7:6 applied",
-    "[node1 16:27:50] catch-up complete",
-    "[node1 16:27:52] resend 0 ops (respecting current fault rules)",
-    "[node2 16:27:54] WAL replay done: 0 ops, 8 keys",
-    "[node2 16:27:54] node 2 listening on 7002, peers=['1', '3', '4']",
-    "[node3 16:27:48] recv op ver=10 key=lb:p7:5 applied",
-    "[node3 16:27:48] recv op ver=11 key=lb:p7:6 applied",
-    "[node3 16:27:48] recv op ver=12 key=lb:p7:7 applied",
-    "[node3 16:27:48] recv op ver=13 key=lb:p7:0 applied",
-    "[node3 16:27:48] recv op ver=14 key=lb:p7:1 applied",
-    "[node3 16:27:48] recv op ver=15 key=lb:p7:2 applied",
-    "[node3 16:27:48] recv op ver=16 key=lb:p7:3 applied",
-    "[node3 16:27:49] catch-up complete"
+    "[node1 16:24:39] node 1 listening on 7001, peers=['2', '3', '4']",
+    "[node1 16:24:41] recv op ver=1 key=lb:p7:2 applied",
+    "[node1 16:24:41] recv op ver=2 key=lb:p7:3 applied",
+    "[node1 16:24:41] recv op ver=3 key=lb:p7:4 applied",
+    "[node1 16:24:41] recv op ver=4 key=lb:p7:5 applied",
+    "[node1 16:24:41] recv op ver=5 key=lb:p7:6 applied",
+    "[node1 16:24:42] catch-up complete",
+    "[node1 16:24:44] resend 0 ops (respecting current fault rules)",
+    "[node2 16:24:46] WAL replay done: 0 ops, 8 keys",
+    "[node2 16:24:46] node 2 listening on 7002, peers=['1', '3', '4']",
+    "[node3 16:24:41] recv op ver=11 key=lb:p7:5 applied",
+    "[node3 16:24:41] recv op ver=12 key=lb:p7:6 applied",
+    "[node3 16:24:41] recv op ver=13 key=lb:p7:7 applied",
+    "[node3 16:24:41] recv op ver=14 key=lb:p7:0 applied",
+    "[node3 16:24:41] recv op ver=15 key=lb:p7:1 applied",
+    "[node3 16:24:41] recv op ver=16 key=lb:p7:2 applied",
+    "[node3 16:24:41] recv op ver=17 key=lb:p7:3 applied",
+    "[node3 16:24:42] catch-up complete"
   ],
-  "finished_at": "2026-12-09 16:27:56"
+  "finished_at": "2026-12-10 16:24:49"
 }

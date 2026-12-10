@@ -210,10 +210,10 @@
       <tr><th>产物</th><th>是什么</th><th>你怎么用</th></tr>
       <tr><td>node.py</td><td>单节点 KV：WAL、复制、去重、CAS、分片求和、迁移</td><td>讲设计时指代码：版本比较 <span class="code">node.py:104</span>、去重 <span class="code">:112</span>、CAS 提交点 <span class="code">:431</span>、迁移 <span class="code">:250</span></td></tr>
       <tr><td>dashboard.py</td><td>9000 端口：拉起/杀死进程、注入故障、跑场景、写结果</td><td>现场演示的总控台；业务数据路径仍是 7001–7003</td></tr>
-      <tr><td>scen_faults.py</td><td>实验一~四：副本宕机；分区+重复；延迟乱序；重启丢内存态</td><td>看每场戏的预测、注入参数与判定</td></tr>
-      <tr><td>scen_bench.py</td><td>实验六：1200 次写、50% 热点、单分片 vs 8 分片</td><td>复跑热点压测，核对 68.8% → 37.5%</td></tr>
-      <tr><td>scen_consistency.py</td><td>实验七、八、九：双 CAS、时钟回拨、响应丢失</td><td>看消融开关 <span class="code">ablate_cas_check</span> 与物理/逻辑模式</td></tr>
-      <tr><td>scen_migration.py</td><td>实验五：80 个 key 分批迁移，40/80 时 kill，断点续传</td><td>看 <span class="code">migration.json</span> 断点与 <span class="code">resumed_from</span></td></tr>
+      <tr><td>scen_replica_crash.py / scen_partition_dup.py / scen_delayed_reorder.py / scen_restart_memory_loss.py</td><td>实验一~四：副本宕机；分区+重复；延迟乱序；重启丢内存态</td><td>看每场戏的预测、注入参数与判定</td></tr>
+      <tr><td>scen_hot_key.py</td><td>实验六：1200 次写、50% 热点、单分片 vs 8 分片</td><td>复跑热点压测，核对 68.8% → 37.5%</td></tr>
+      <tr><td>scen_cas_race.py / scen_clock_rollback.py / scen_lost_ack.py</td><td>实验七、八、九：双 CAS、时钟回拨、响应丢失</td><td>看消融开关 <span class="code">ablate_cas_check</span> 与物理/逻辑模式</td></tr>
+      <tr><td>scen_migration_crash.py</td><td>实验五：80 个 key 分批迁移，40/80 时 kill，断点续传</td><td>看 <span class="code">migration.json</span> 断点与 <span class="code">resumed_from</span></td></tr>
       <tr><td>experiments/run_all.py</td><td>一键依次执行 9 个场景</td><td><span class="code">python experiments/run_all.py</span></td></tr>
       <tr><td>results/*.json</td><td>7 份原始结果 + summary：预测、注入、观测、保证矩阵</td><td>答辩时打开任意一份，数字都能对上</td></tr>
       <tr><td>screenshots/</td><td>Chrome 实拍仪表盘与每场景裁图</td><td>PPT 里的实验页就是这些真实页面</td></tr>

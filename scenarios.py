@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""实验场景注册表：课程要求的 9 个 topic，一一对应。"""
-from scen_bench import scenario_hot_key
-from scen_consistency import scenario_cas_race, scenario_clock_rollback, scenario_lost_ack
-from scen_faults import (scenario_delayed_reorder, scenario_partition_dup,
-                         scenario_replica_crash, scenario_restart_memory_loss)
-from scen_migration import scenario_migration_crash
+"""实验场景注册表：每个 topic 一个独立文件，按课程图片顺序排列。"""
+from scen_cas_race import scenario_cas_race
+from scen_clock_rollback import scenario_clock_rollback
+from scen_delayed_reorder import scenario_delayed_reorder
+from scen_hot_key import scenario_hot_key
+from scen_lost_ack import scenario_lost_ack
+from scen_migration_crash import scenario_migration_crash
+from scen_partition_dup import scenario_partition_dup
+from scen_replica_crash import scenario_replica_crash
+from scen_restart_memory_loss import scenario_restart_memory_loss
 
 SCENARIOS = {
     "replica_crash": scenario_replica_crash,
     "partition_dup": scenario_partition_dup,
     "delayed_reorder": scenario_delayed_reorder,
     "restart_memory_loss": scenario_restart_memory_loss,
+    "migration_crash": scenario_migration_crash,
     "hot_key": scenario_hot_key,
     "cas_race": scenario_cas_race,
     "clock_rollback": scenario_clock_rollback,
     "lost_ack": scenario_lost_ack,
-    "migration_crash": scenario_migration_crash,
 }

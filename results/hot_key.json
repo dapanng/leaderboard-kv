@@ -1,6 +1,6 @@
 {
   "name": "hot_key",
-  "title": "场景三：单 key 占 50% 请求（热点分片）",
+  "title": "场景六：单 key 占 50% 请求（热点分片）",
   "prediction": [
     "p7 只落单分片时，50% 的写压在 node1 上，形成热点与队头阻塞",
     "拆成 8 个分片键后，同一个玩家的写被散到 3 个副本，吞吐提升、节点负载趋均",
@@ -16,8 +16,8 @@
     {
       "action": "基线：p7 单分片，1200 次写（50% 热点）",
       "observed": {
-        "ops_per_sec": 256.5,
-        "seconds": 4.678,
+        "ops_per_sec": 211.6,
+        "seconds": 5.67,
         "writes_per_node": {
           "node1": 825,
           "node2": 225,
@@ -30,14 +30,14 @@
         },
         "p7_sum": 600.0,
         "errors": 0,
-        "convergence_seconds": 0.01
+        "convergence_seconds": 0.08
       }
     },
     {
       "action": "8 分片：同样 1200 次写（50% 热点）",
       "observed": {
-        "ops_per_sec": 251.2,
-        "seconds": 4.777,
+        "ops_per_sec": 208.4,
+        "seconds": 5.757,
         "writes_per_node": {
           "node1": 450,
           "node2": 450,
@@ -50,7 +50,7 @@
         },
         "p7_sum": 600.0,
         "errors": 0,
-        "convergence_seconds": 0.1
+        "convergence_seconds": 0.09
       }
     }
   ],
@@ -59,8 +59,8 @@
     "hot_ops": 600,
     "baseline": {
       "mode": "single",
-      "seconds": 4.678,
-      "ops_per_sec": 256.5,
+      "seconds": 5.67,
+      "ops_per_sec": 211.6,
       "errors": 0,
       "writes_per_node": {
         "node1": 825,
@@ -75,11 +75,11 @@
         "node3": 12.5
       },
       "checksums": {
-        "node1": "313b635ab39ae3dc477807cbf62ffea2",
-        "node2": "313b635ab39ae3dc477807cbf62ffea2",
-        "node3": "313b635ab39ae3dc477807cbf62ffea2"
+        "node1": "dc1da82f4d5c03dc132d9876bfac52f0",
+        "node2": "dc1da82f4d5c03dc132d9876bfac52f0",
+        "node3": "dc1da82f4d5c03dc132d9876bfac52f0"
       },
-      "convergence_seconds": 0.01,
+      "convergence_seconds": 0.08,
       "sums_per_node": {
         "node1": 600.0,
         "node2": 600.0,
@@ -88,8 +88,8 @@
     },
     "sharded": {
       "mode": "sharded8",
-      "seconds": 4.777,
-      "ops_per_sec": 251.2,
+      "seconds": 5.757,
+      "ops_per_sec": 208.4,
       "errors": 0,
       "writes_per_node": {
         "node1": 450,
@@ -104,11 +104,11 @@
         "node3": 25.0
       },
       "checksums": {
-        "node1": "7336ae2b21095a6888718aac5f4a464d",
-        "node2": "7336ae2b21095a6888718aac5f4a464d",
-        "node3": "7336ae2b21095a6888718aac5f4a464d"
+        "node1": "1cc46db0bfb5e4f3760f2c6af8df87f8",
+        "node2": "1cc46db0bfb5e4f3760f2c6af8df87f8",
+        "node3": "1cc46db0bfb5e4f3760f2c6af8df87f8"
       },
-      "convergence_seconds": 0.1,
+      "convergence_seconds": 0.09,
       "sums_per_node": {
         "node1": 600.0,
         "node2": 600.0,
@@ -135,7 +135,7 @@
     {
       "name": "吞吐",
       "status": "DEGRADED",
-      "why": "实测 256.5 -> 251.2 ops/s（0.98x）"
+      "why": "实测 211.6 -> 208.4 ops/s（0.98x）"
     },
     {
       "name": "读一致性",
@@ -143,7 +143,7 @@
       "why": "读求和可能滞后于最新写（场景允许）"
     }
   ],
-  "conclusion": "50% 流量集中到 p7：单分片时 node1 承担 68.8% 的写、吞吐 256.5 ops/s；8 分片后最大节点占比 37.5%、吞吐 251.2 ops/s（0.98x），p7 总分两种模式都准确等于 600",
+  "conclusion": "50% 流量集中到 p7：单分片时 node1 承担 68.8% 的写、吞吐 211.6 ops/s；8 分片后最大节点占比 37.5%、吞吐 208.4 ops/s（0.98x），p7 总分两种模式都准确等于 600",
   "verdict": "PASS",
   "chart": {
     "type": "bar",
@@ -173,30 +173,30 @@
     ]
   },
   "logs": [
-    "[node1 16:28:19] recv op ver=754 key=lb:p7:4 applied",
-    "[node1 16:28:19] recv op ver=754 key=lb:p7:2 applied",
-    "[node1 16:28:19] recv op ver=755 key=lb:p1:2 applied",
-    "[node1 16:28:19] recv op ver=757 key=lb:p6:7 applied",
-    "[node1 16:28:19] recv op ver=757 key=lb:p7:5 applied",
-    "[node1 16:28:19] recv op ver=758 key=lb:p3:4 applied",
-    "[node1 16:28:19] recv op ver=756 key=lb:p4:5 applied",
-    "[node1 16:28:19] recv op ver=759 key=lb:p7:7 applied",
-    "[node2 16:28:19] recv op ver=754 key=lb:p2:3 applied",
-    "[node2 16:28:19] recv op ver=754 key=lb:p7:2 applied",
-    "[node2 16:28:19] recv op ver=755 key=lb:p7:3 applied",
-    "[node2 16:28:19] recv op ver=755 key=lb:p1:2 applied",
-    "[node2 16:28:19] recv op ver=756 key=lb:p4:5 applied",
-    "[node2 16:28:19] recv op ver=756 key=lb:p5:6 applied",
-    "[node2 16:28:19] recv op ver=757 key=lb:p7:5 applied",
-    "[node2 16:28:19] recv op ver=759 key=lb:p7:6 applied",
-    "[node3 16:28:19] recv op ver=754 key=lb:p7:4 applied",
-    "[node3 16:28:19] recv op ver=754 key=lb:p2:3 applied",
-    "[node3 16:28:19] recv op ver=755 key=lb:p7:3 applied",
-    "[node3 16:28:19] recv op ver=756 key=lb:p5:6 applied",
-    "[node3 16:28:19] recv op ver=757 key=lb:p6:7 applied",
-    "[node3 16:28:19] recv op ver=758 key=lb:p3:4 applied",
-    "[node3 16:28:19] recv op ver=759 key=lb:p7:6 applied",
-    "[node3 16:28:19] recv op ver=759 key=lb:p7:7 applied"
+    "[node1 16:25:14] recv op ver=817 key=lb:p7:2 applied",
+    "[node1 16:25:14] recv op ver=818 key=lb:p1:2 applied",
+    "[node1 16:25:14] recv op ver=820 key=lb:p3:4 applied",
+    "[node1 16:25:14] recv op ver=820 key=lb:p7:5 applied",
+    "[node1 16:25:14] recv op ver=821 key=lb:p7:7 applied",
+    "[node1 16:25:14] recv op ver=823 key=lb:p7:4 applied",
+    "[node1 16:25:14] recv op ver=823 key=lb:p4:5 applied",
+    "[node1 16:25:14] recv op ver=824 key=lb:p6:7 applied",
+    "[node2 16:25:14] recv op ver=818 key=lb:p1:2 applied",
+    "[node2 16:25:14] recv op ver=819 key=lb:p2:3 applied",
+    "[node2 16:25:14] recv op ver=817 key=lb:p11:0 applied",
+    "[node2 16:25:14] recv op ver=820 key=lb:p7:3 applied",
+    "[node2 16:25:14] recv op ver=820 key=lb:p7:5 applied",
+    "[node2 16:25:14] recv op ver=821 key=lb:p7:6 applied",
+    "[node2 16:25:14] recv op ver=822 key=lb:p5:6 applied",
+    "[node2 16:25:14] recv op ver=823 key=lb:p4:5 applied",
+    "[node3 16:25:14] recv op ver=819 key=lb:p2:3 applied",
+    "[node3 16:25:14] recv op ver=820 key=lb:p3:4 applied",
+    "[node3 16:25:14] recv op ver=820 key=lb:p7:3 applied",
+    "[node3 16:25:14] recv op ver=821 key=lb:p7:6 applied",
+    "[node3 16:25:14] recv op ver=822 key=lb:p5:6 applied",
+    "[node3 16:25:14] recv op ver=821 key=lb:p7:7 applied",
+    "[node3 16:25:14] recv op ver=823 key=lb:p7:4 applied",
+    "[node3 16:25:14] recv op ver=824 key=lb:p6:7 applied"
   ],
-  "finished_at": "2026-12-09 16:28:20"
+  "finished_at": "2026-12-10 16:25:16"
 }
