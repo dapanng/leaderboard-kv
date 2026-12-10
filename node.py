@@ -376,7 +376,7 @@ class Handler(BaseHTTPRequestHandler):
             res = dict(res, op_id=op["op_id"], acked_nodes=[n.id])
             if n.drop_response_next:
                 n.drop_response_next = False
-                n.log("FAULT", "disk fsync ok, response dropped (模拟响应在途中丢失)")
+                n.log("FAULT", "disk fsync ok, response dropped (lost ack simulation)")
                 self.close_connection = True
                 return
             self._send(res)

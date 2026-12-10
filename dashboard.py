@@ -21,6 +21,12 @@ PY = sys.executable
 PORTS = {i: 7000 + i for i in (1, 2, 3, 4)}
 PLAYERS = ["p%d" % i for i in range(1, 13)]
 
+# 贴近真实游戏排行榜的展示底数（p7 是热点玩家，因此稳居第一）
+DEMO_TOTALS = {"p7": 9850, "p1": 8420, "p3": 7960, "p12": 7310, "p5": 6890,
+               "p9": 6420, "p2": 5980, "p11": 5540, "p4": 5120, "p8": 4780,
+               "p6": 4310, "p10": 3960}
+DEMO_WEIGHTS = [16, 15, 14, 13, 12, 11, 10, 9]
+
 import scenarios  # noqa: E402  （依赖上面的 PLAYERS 定义）
 
 
@@ -100,6 +106,26 @@ class Manager:
             self.spawn(nid)
         time.sleep(0.4)
         return {"ok": True}
+
+    def seed_demo_scores(self):
+        """写入一组稳定、分布真实的排行榜底数；仅用于展示，不进入实验结果。"""
+        for nid in (1, 2, 3):
+            if not self.alive(nid):
+                self.spawn(nid)
+        for player, total in DEMO_TOTALS.items():
+            for shard, weight in enumerate(DEMO_WEIGHTS):
+                value = int(round(total * weight / 100.0))
+                req = urllib.request.Request(
+                    self.url(1) + "/write", method="POST",
+                    data=json.dumps({"key": "lb:%s:%d" % (player, shard), "type": "set",
+                                     "value": value, "op_id": "demo-%s-%d" % (player, shard)}).encode(),
+                    headers={"Content-Type": "application/json"})
+                try:
+                    urllib.request.urlopen(req, timeout=3).read()
+                except Exception:
+                    pass
+        time.sleep(0.5)
+        return {"ok": True, "players": len(DEMO_TOTALS), "shards": len(DEMO_WEIGHTS)}
 
     def status(self, nid):
         try:
@@ -266,6 +292,7 @@ class Handler(BaseHTTPRequestHandler):
             path = os.path.join(ROOT, "results", name + ".json")
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(res, f, ensure_ascii=False, indent=2)
+            M.seed_demo_scores()
             self._send(res)
         else:
             self._send({"error": "not found"}, 404)
@@ -277,9 +304,10 @@ if __name__ == "__main__":
         for i in (1, 2, 3):
             if not M.alive(i):
                 M.spawn(i)
+    M.seed_demo_scores()
     srv = ThreadingHTTPServer(("127.0.0.1", 9000), Handler)
     srv.daemon_threads = True
-    print("dashboard on http://127.0.0.1:9000")
+    print("[INFO] dashboard listening url=http://127.0.0.1:9000")
     try:
         srv.serve_forever()
     finally:

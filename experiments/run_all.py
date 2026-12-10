@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""依次真实执行全部实验场景，结果由 dashboard 落盘到 results/。
+"""Run all 9 scenarios via dashboard API. Results are written to results/*.json.
 
-用法：
-    python dashboard.py            # 终端 1，保持运行
-    python experiments/run_all.py  # 终端 2，执行 9 个场景
+Usage:
+    python dashboard.py            # terminal 1
+    python experiments/run_all.py  # terminal 2
 """
 import json
 import os
-import sys
 import time
 import urllib.request
+
+from logutil import log
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "http://127.0.0.1:9000"
@@ -27,23 +28,26 @@ def call(path, body=None, timeout=180):
 
 
 def main():
-    print("reset cluster ...")
+    log("INFO", "reset cluster")
     call("/api/reset", {})
     summary = []
     for name in ORDER:
         t0 = time.time()
-        print("running %-22s ..." % name, end=" ", flush=True)
+        log("INFO", "scenario start name=%s" % name)
         try:
             res = call("/api/scenario/" + name, {}, timeout=300)
-            print("%s  (%s)  %.1fs" % (res.get("verdict"), res.get("name"), time.time() - t0))
+            log("PASS" if res.get("verdict") == "PASS" else "WARN",
+                "scenario done name=%s verdict=%s elapsed=%.1fs" %
+                (name, res.get("verdict"), time.time() - t0))
             summary.append({"name": name, "verdict": res.get("verdict"),
                             "conclusion": res.get("conclusion")})
         except Exception as e:
-            print("FAILED: %s" % e)
+            log("ERROR", "scenario failed name=%s detail=%s" % (name, e))
             summary.append({"name": name, "verdict": "ERROR", "conclusion": str(e)})
-    with open(os.path.join(ROOT, "results", "summary.json"), "w", encoding="utf-8") as f:
+    path = os.path.join(ROOT, "results", "summary.json")
+    with open(path, "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
-    print("\nresults ->", os.path.join(ROOT, "results"))
+    log("INFO", "results written path=%s" % path)
 
 
 if __name__ == "__main__":

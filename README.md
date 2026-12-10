@@ -21,11 +21,13 @@ python dashboard.py
 # 终端 2：依次执行 9 个故障场景（约 100 秒）
 python experiments/run_all.py
 
-# 浏览器（只展示实时排行榜）
+# 浏览器（只展示实时排行榜；dashboard 启动时会写入一组真实分布的展示分数）
 http://127.0.0.1:9000
 ```
 
 每个场景会重置集群并真实执行，结果写入 `results/<scenario>.json`，可直接打开 JSON。
+终端输出统一为英文日志格式，例如 `[16:43:25] PASS  scenario done name=replica_crash verdict=PASS elapsed=10.8s`。
+排行榜页面在 dashboard 启动以及每个场景结束后自动恢复一组 12 名玩家的真实分布底数（p7 为热点玩家、稳居第一），仅为展示，不写入实验结果。
 
 只运行某一个场景：
 
