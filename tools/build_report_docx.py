@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 Word 实验报告（内嵌真实截图，9 个场景按课程图片顺序）。"""
+"""Build the Word lab report with real screenshots for all 9 scenarios."""
 import os
 
 from docx import Document

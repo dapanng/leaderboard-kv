@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-
+"""Standalone scenario: partition plus duplicate messages. Start dashboard.py first, then run this file."""
 import os
 import time
 from scenario_lib import (SHARDS, base_result, checksums, fmt_logs, node_sums, post,
@@ -7,7 +7,7 @@ from scenario_lib import (SHARDS, base_result, checksums, fmt_logs, node_sums, p
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 def scenario_partition_dup(m):
-    """课程 topic：网络出现双向分区，消息被重复发送三次（不含延迟乱序）。"""
+    """Course topic: bidirectional partition with messages duplicated three times."""
     m.reset()
     prediction = [
         "双向分区期间两端各说各话：node1 独写，node2/3 读到旧值（场景允许短时旧读）",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PPT 构建工具：简洁可爱风（奶油底色 + 马卡龙配色 + 大圆角），配图只用真实截图。"""
+"""PPT helpers: cute clean style with cream background, pastel accents, and real screenshots."""
 import os
 
 from PIL import Image
@@ -11,7 +11,7 @@ from pptx.util import Emu, Inches, Pt
 
 W, H = Inches(13.333), Inches(7.5)
 
-# 简洁可爱风配色：奶油白底 + 马卡龙点缀 + 暖灰文字
+# Cute clean palette: cream background, pastel accents, warm gray text
 BG = RGBColor(0xFF, 0xF9, 0xF5)
 PANEL = RGBColor(0xFF, 0xFF, 0xFF)
 PANEL2 = RGBColor(0xFF, 0xF2, 0xE9)
@@ -41,7 +41,7 @@ def slide(prs):
     r.fill.solid()
     r.fill.fore_color.rgb = BG
     r.line.fill.background()
-    # 右下角几颗淡淡的马卡龙圆点，轻装饰不抢内容
+    # Light pastel dots in the bottom-right corner
     for i, (cx, cy, cr, col) in enumerate([
         (12.55, 6.55, 0.30, RGBColor(0xFF, 0xE2, 0xE7)),
         (12.95, 6.80, 0.22, RGBColor(0xE2, 0xF5, 0xEC)),
@@ -92,7 +92,7 @@ def text(s, x, y, w, h, content, size=16, color=TEXT, bold=False, font=FONT,
 
 
 def header(s, page, kicker, title, subtitle=None):
-    # 圆润的小色条 + 小圆点
+    # Rounded accent bar and small dot
     rect(s, Inches(0.55), Inches(0.32), Inches(0.12), Inches(0.58),
          fill=ACCENT, line=None, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
     dot = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(0.55), Inches(0.95), Inches(0.12), Inches(0.12))

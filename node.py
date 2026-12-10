@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""leaderboard-kv 单节点进程。
+"""Single node process for leaderboard-kv.
 
-3 个副本组成集群：写本地 WAL(fsync) 后异步复制；排行榜计数按分片键拆分以
-打散热 key；安全路径提供 2/3 quorum 写与 CAS。故障注入（丢弃/复制三份/延迟
-乱序/时钟偏移/响应丢失）通过 POST /admin/fault 配置，作用于本节点发出的复制消息。
+Three replicas form a cluster: writes are appended to a local fsynced WAL and then
+replicated asynchronously. Leaderboard counters are split into shard keys to spread
+the hot key. The safe path provides 2/3 quorum writes and CAS. Fault injection
+(drop / duplicate / delay / reorder / clock offset / lost ack) is configured through
+POST /admin/fault and applies to replication messages sent by this node.
 """
 import argparse
 import hashlib

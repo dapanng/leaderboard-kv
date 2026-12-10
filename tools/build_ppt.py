@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 18 页 PPT：python tools/build_ppt.py"""
+"""Build the 18-slide PPT: python tools/build_ppt.py"""
 import os
 import sys
 

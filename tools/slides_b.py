@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PPT 第 8-17 页：详细文字 + 真实终端截图，原风格。"""
+"""PPT slides 8-17: detailed text and real terminal screenshots."""
 import os
 
 from pptx.enum.shapes import MSO_SHAPE

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PPT 第 1-7 页：原风格 + 详细可照读文字。"""
+"""PPT slides 1-7: cute style with detailed speaker-readable text."""
 import os
 
 from pptx.dml.color import RGBColor

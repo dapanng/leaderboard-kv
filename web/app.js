@@ -1,4 +1,4 @@
-// 排行榜展示页：只渲染 leaderboard，不做故障注入与场景操作。
+// Leaderboard-only page: render the ranking table; no fault injection or scenario controls.
 function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;

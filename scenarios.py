@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""实验场景注册表：每个 topic 一个独立文件，按课程图片顺序排列。"""
+"""Scenario registry: one independent file per topic, in lecture-slide order."""
 from scen_cas_race import scenario_cas_race
 from scen_clock_rollback import scenario_clock_rollback
 from scen_delayed_reorder import scenario_delayed_reorder

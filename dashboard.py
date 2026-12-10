@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""实验仪表盘 + 集群编排入口（端口 9000）。
+"""Dashboard and cluster orchestration entry point (port 9000).
 
-- 管理 3 个 node.py 子进程（7001-7003），提供一键重置
-- /api/scenario/<name>：真实执行实验场景，结果落盘 results/<name>.json
-- 静态页面 / 与 /results.html 读取真实运行状态与实验结果
+- Manages three node.py child processes (7001-7003) and one-click reset
+- /api/scenario/<name> runs a real scenario and writes results/<name>.json
+- Static pages / and /results.html display real runtime state and results
 """
 import json
 import os
@@ -21,13 +21,13 @@ PY = sys.executable
 PORTS = {i: 7000 + i for i in (1, 2, 3, 4)}
 PLAYERS = ["p%d" % i for i in range(1, 13)]
 
-# 贴近真实游戏排行榜的展示底数（p7 是热点玩家，因此稳居第一）
+# Baseline scores for a realistic leaderboard display (p7 is the hot player and ranks first)
 DEMO_TOTALS = {"p7": 9850, "p1": 8420, "p3": 7960, "p12": 7310, "p5": 6890,
                "p9": 6420, "p2": 5980, "p11": 5540, "p4": 5120, "p8": 4780,
                "p6": 4310, "p10": 3960}
 DEMO_WEIGHTS = [16, 15, 14, 13, 12, 11, 10, 9]
 
-import scenarios  # noqa: E402  （依赖上面的 PLAYERS 定义）
+import scenarios  # noqa: E402  (depends on PLAYERS defined above)
 
 
 class Manager:
@@ -87,7 +87,7 @@ class Manager:
     def reset(self):
         for nid in list(self.procs):
             self.kill(nid)
-        # 清空文件内容而不删除目录（避免批量删除触发宿主的 safe-delete 保护）
+        # Truncate files instead of deleting directories (avoids host safe-delete guard)
         for nid in (1, 2, 3, 4):
             ddir = os.path.join(ROOT, "data", "node%d" % nid)
             os.makedirs(ddir, exist_ok=True)
@@ -108,7 +108,7 @@ class Manager:
         return {"ok": True}
 
     def seed_demo_scores(self):
-        """写入一组稳定、分布真实的排行榜底数；仅用于展示，不进入实验结果。"""
+        """Write a stable, realistic leaderboard baseline for display only."""
         for nid in (1, 2, 3):
             if not self.alive(nid):
                 self.spawn(nid)

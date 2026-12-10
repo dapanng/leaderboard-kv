@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""独立场景：restart memory loss。先启动 dashboard.py，再直接运行本文件。"""
+"""Standalone scenario: restart memory loss. Start dashboard.py first, then run this file."""
 import os
 import time
 from scenario_lib import (SHARDS, base_result, checksums, fmt_logs, node_sums, post,
@@ -7,7 +7,7 @@ from scenario_lib import (SHARDS, base_result, checksums, fmt_logs, node_sums, p
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 def scenario_restart_memory_loss(m):
-    """课程 topic：节点重启后丢失内存状态（WAL 重建持久态，内存计数/日志清零）。"""
+    """Course topic: restart loses in-memory state; WAL rebuilds durable state."""
     m.reset()
     prediction = [
         "kill node2 后其全部内存态（计数器、故障配置、到达日志）随之丢失",
