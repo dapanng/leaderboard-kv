@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""实验场景公共工具：HTTP 调用、集群视图、结果结构。"""
+"""Shared helpers for scenarios: HTTP calls, cluster views, and result structure."""
 import json
 import time
 import urllib.request

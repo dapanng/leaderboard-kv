@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""独立场景：replica crash。先启动 dashboard.py，再直接运行本文件。"""
+"""Standalone scenario: replica crash. Start dashboard.py first, then run this file."""
 import os
 import time
 from scenario_lib import (SHARDS, base_result, checksums, fmt_logs, node_sums, post,

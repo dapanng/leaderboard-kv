@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""独立场景：delayed reorder。先启动 dashboard.py，再直接运行本文件。"""
+"""Standalone scenario: delayed reorder. Start dashboard.py first, then run this file."""
 import os
 import time
 from scenario_lib import (SHARDS, base_result, checksums, fmt_logs, node_sums, post,
@@ -7,7 +7,7 @@ from scenario_lib import (SHARDS, base_result, checksums, fmt_logs, node_sums, p
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 def scenario_delayed_reorder(m):
-    """课程 topic：消息延迟 10 秒后乱序到达（不含分区与重复）。"""
+    """Course topic: messages delayed 10s and arriving out of order."""
     m.reset()
     prediction = [
         "链路正常但 node1→node2 每条复制延迟 10s + 抖动 3s，node2 短时间内读到旧值",

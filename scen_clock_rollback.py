@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""独立场景：clock rollback。先启动 dashboard.py，再直接运行本文件。"""
+"""Standalone scenario: clock rollback. Start dashboard.py first, then run this file."""
 import random
 import threading
 import time

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""独立场景：hot key。先启动 dashboard.py，再直接运行本文件。"""
+"""Standalone scenario: hot key sharding. Start dashboard.py first, then run this file."""
 import random
 import time
 from concurrent.futures import ThreadPoolExecutor
