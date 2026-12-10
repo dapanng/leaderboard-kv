@@ -21,7 +21,7 @@
       "action": "源集群写入 80 次生成待迁移数据",
       "observed": {
         "node1_keys": 80,
-        "node1_checksum": "69d01c629bd65fe048a211b20220ea18"
+        "node1_checksum": "647dc5810a7047af3a9122bb311b9a30"
       }
     },
     {
@@ -54,8 +54,8 @@
         },
         "node4_keys": 80,
         "checksums": {
-          "node1": "69d01c629bd65fe048a211b20220ea18",
-          "node4": "69d01c629bd65fe048a211b20220ea18"
+          "node1": "647dc5810a7047af3a9122bb311b9a30",
+          "node4": "647dc5810a7047af3a9122bb311b9a30"
         },
         "checksums_equal": true
       }
@@ -67,8 +67,8 @@
     "resumed_from": 40,
     "final_offset": 80,
     "node4_keys": 80,
-    "checksum_node1": "69d01c629bd65fe048a211b20220ea18",
-    "checksum_node4": "69d01c629bd65fe048a211b20220ea18",
+    "checksum_node1": "647dc5810a7047af3a9122bb311b9a30",
+    "checksum_node4": "647dc5810a7047af3a9122bb311b9a30",
     "checksums_equal": true,
     "killed_process_alive_after": false,
     "resumed": true,
@@ -86,73 +86,73 @@
         "done": false
       },
       {
-        "t": 0.27,
+        "t": 0.24,
         "offset": 20,
         "total": 80,
         "done": false
       },
       {
-        "t": 0.37,
-        "offset": 20,
-        "total": 80,
-        "done": false
-      },
-      {
-        "t": 0.48,
+        "t": 0.35,
         "offset": 30,
         "total": 80,
         "done": false
       },
       {
-        "t": 0.61,
+        "t": 0.45,
         "offset": 30,
         "total": 80,
         "done": false
       },
       {
-        "t": 0.73,
+        "t": 0.55,
+        "offset": 30,
+        "total": 80,
+        "done": false
+      },
+      {
+        "t": 0.68,
         "offset": 40,
         "total": 80,
         "done": false
       },
       {
-        "t": 1.73,
+        "t": 1.68,
         "offset": 50,
         "total": 80,
         "done": false
       },
       {
-        "t": 1.85,
+        "t": 1.81,
         "offset": 50,
         "total": 80,
         "done": false
       },
       {
-        "t": 1.97,
+        "t": 1.91,
         "offset": 60,
         "total": 80,
         "done": false
       },
       {
-        "t": 2.1,
+        "t": 2.03,
         "offset": 60,
         "total": 80,
         "done": false
       },
       {
-        "t": 2.23,
+        "t": 2.15,
         "offset": 70,
         "total": 80,
         "done": false
       },
       {
-        "t": 2.35,
+        "t": 2.28,
         "offset": 70,
         "total": 80,
         "done": false
       },
       {
-        "t": 2.47,
+        "t": 2.4,
         "offset": 80,
         "total": 80,
         "done": true
@@ -184,18 +184,18 @@
     "labels": [
       "0.0s",
       "0.1s",
+      "0.2s",
       "0.3s",
-      "0.4s",
       "0.5s",
       "0.6s",
       "0.7s",
       "1.7s",
+      "1.8s",
       "1.9s",
       "2.0s",
       "2.1s",
-      "2.2s",
-      "2.4s",
-      "2.5s"
+      "2.3s",
+      "2.4s"
     ],
     "series": [
       {
@@ -204,7 +204,7 @@
           10,
           20,
           20,
-          20,
+          30,
           30,
           30,
           40,
@@ -239,18 +239,18 @@
     ]
   },
   "logs": [
-    "[node1 16:24:52] recv op ver=57 key=lb:p5:8 applied",
-    "[node1 16:24:52] recv op ver=59 key=lb:p8:8 applied",
-    "[node1 16:24:52] recv op ver=60 key=lb:p2:9 applied",
-    "[node1 16:24:52] recv op ver=60 key=lb:p3:9 applied",
-    "[node1 16:24:52] recv op ver=62 key=lb:p5:9 applied",
-    "[node1 16:24:52] recv op ver=63 key=lb:p6:9 applied",
-    "[node1 16:24:52] recv op ver=65 key=lb:p8:9 applied",
-    "[node1 16:24:53] catch-up complete",
-    "[node4 16:24:56] WAL replay done: 0 ops, 40 keys",
-    "[node4 16:24:56] node 4 listening on 7004, peers=['1', '2', '3']",
-    "[node4 16:24:56] migration start from offset 40 (resume)",
-    "[node4 16:24:57] migration done: 80/80, checksum_equal=True"
+    "[node1 16:44:12] recv op ver=68 key=lb:p7:8 applied",
+    "[node1 16:44:12] recv op ver=69 key=lb:p8:8 applied",
+    "[node1 16:44:12] recv op ver=71 key=lb:p2:9 applied",
+    "[node1 16:44:12] recv op ver=72 key=lb:p3:9 applied",
+    "[node1 16:44:12] recv op ver=73 key=lb:p5:9 applied",
+    "[node1 16:44:12] recv op ver=74 key=lb:p6:9 applied",
+    "[node1 16:44:12] recv op ver=76 key=lb:p8:9 applied",
+    "[node1 16:44:12] catch-up complete",
+    "[node4 16:44:16] WAL replay done: 0 ops, 40 keys",
+    "[node4 16:44:16] node 4 listening on 7004, peers=['1', '2', '3']",
+    "[node4 16:44:16] migration start from offset 40 (resume)",
+    "[node4 16:44:17] migration done: 80/80, checksum_equal=True"
   ],
-  "finished_at": "2026-12-10 16:24:58"
+  "finished_at": "2026-12-10 16:44:17"
 }

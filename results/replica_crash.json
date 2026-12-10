@@ -52,9 +52,9 @@
       "observed": {
         "node3_sum": 40.0,
         "checksums": {
-          "node1": "b801814deaffc2832499eed54ad52a43",
-          "node2": "b801814deaffc2832499eed54ad52a43",
-          "node3": "b801814deaffc2832499eed54ad52a43"
+          "node1": "8510c495aebb20ca5907322f33b9f1fe",
+          "node2": "8510c495aebb20ca5907322f33b9f1fe",
+          "node3": "8510c495aebb20ca5907322f33b9f1fe"
         },
         "node3_wal_entries": 30
       }
@@ -129,24 +129,24 @@
     ]
   },
   "logs": [
-    "[node1 16:24:05] recv op ver=26 key=lb:p7:4 applied",
-    "[node1 16:24:05] recv op ver=26 key=lb:p7:5 applied",
-    "[node1 16:24:06] catch-up complete",
-    "[node1 16:24:07] recv op ver=28 key=lb:p7:1 applied",
-    "[node1 16:24:07] recv op ver=30 key=lb:p7:3 applied",
-    "[node1 16:24:07] recv op ver=32 key=lb:p7:5 applied",
-    "[node1 16:24:07] recv op ver=33 key=lb:p7:7 applied",
-    "[node1 16:24:07] recv op ver=35 key=lb:p7:1 applied",
-    "[node2 16:24:05] recv op ver=25 key=lb:p7:3 applied",
-    "[node2 16:24:05] recv op ver=26 key=lb:p7:5 applied",
-    "[node2 16:24:07] catch-up complete",
-    "[node2 16:24:07] recv op ver=27 key=lb:p7:0 applied",
-    "[node2 16:24:07] recv op ver=29 key=lb:p7:2 applied",
-    "[node2 16:24:07] recv op ver=31 key=lb:p7:4 applied",
-    "[node2 16:24:07] recv op ver=33 key=lb:p7:6 applied",
-    "[node2 16:24:07] recv op ver=34 key=lb:p7:0 applied",
-    "[node3 16:24:10] WAL replay done: 0 ops, 8 keys",
-    "[node3 16:24:10] node 3 listening on 7003, peers=['1', '2', '4']"
+    "[node1 16:43:17] recv op ver=27 key=lb:p7:4 applied",
+    "[node1 16:43:17] recv op ver=28 key=lb:p7:5 applied",
+    "[node1 16:43:18] catch-up complete",
+    "[node1 16:43:19] recv op ver=30 key=lb:p7:1 applied",
+    "[node1 16:43:19] recv op ver=32 key=lb:p7:3 applied",
+    "[node1 16:43:19] recv op ver=34 key=lb:p7:5 applied",
+    "[node1 16:43:19] recv op ver=36 key=lb:p7:7 applied",
+    "[node1 16:43:19] recv op ver=38 key=lb:p7:1 applied",
+    "[node2 16:43:17] recv op ver=26 key=lb:p7:3 applied",
+    "[node2 16:43:17] recv op ver=28 key=lb:p7:5 applied",
+    "[node2 16:43:18] catch-up complete",
+    "[node2 16:43:19] recv op ver=29 key=lb:p7:0 applied",
+    "[node2 16:43:19] recv op ver=31 key=lb:p7:2 applied",
+    "[node2 16:43:19] recv op ver=33 key=lb:p7:4 applied",
+    "[node2 16:43:19] recv op ver=35 key=lb:p7:6 applied",
+    "[node2 16:43:19] recv op ver=37 key=lb:p7:0 applied",
+    "[node3 16:43:21] WAL replay done: 0 ops, 8 keys",
+    "[node3 16:43:21] node 3 listening on 7003, peers=['1', '2', '4']"
   ],
-  "finished_at": "2026-12-10 16:24:11"
+  "finished_at": "2026-12-10 16:43:23"
 }

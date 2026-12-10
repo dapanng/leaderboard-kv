@@ -26,7 +26,7 @@
         },
         "node1_wal_ops_after": 1,
         "node1_fault_log": [
-          "disk fsync ok, response dropped (模拟响应在途中丢失)"
+          "disk fsync ok, response dropped (lost ack simulation)"
         ]
       }
     },
@@ -103,9 +103,9 @@
     ]
   },
   "logs": [
-    "[node1 16:25:35] WAL replay done: 0 ops, 0 keys",
-    "[node1 16:25:35] node 1 listening on 7001, peers=['2', '3', '4']",
-    "[node1 16:25:37] disk fsync ok, response dropped (模拟响应在途中丢失)"
+    "[node1 16:45:03] WAL replay done: 0 ops, 0 keys",
+    "[node1 16:45:03] node 1 listening on 7001, peers=['2', '3', '4']",
+    "[node1 16:45:05] disk fsync ok, response dropped (lost ack simulation)"
   ],
-  "finished_at": "2026-12-10 16:25:39"
+  "finished_at": "2026-12-10 16:45:06"
 }

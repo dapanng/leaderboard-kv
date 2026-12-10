@@ -12,7 +12,7 @@
   {
     "name": "delayed_reorder",
     "verdict": "PASS",
-    "conclusion": "node1→node2 注入 10s 延迟 + 3s 抖动，1.2s 时 node2 读到旧值；12 条首应用中 9 条乱序，到齐后三副本 12/12/12"
+    "conclusion": "node1→node2 注入 10s 延迟 + 3s 抖动，1.2s 时 node2 读到旧值；12 条首应用中 10 条乱序，到齐后三副本 12/12/12"
   },
   {
     "name": "restart_memory_loss",
@@ -27,7 +27,7 @@
   {
     "name": "hot_key",
     "verdict": "PASS",
-    "conclusion": "50% 流量集中到 p7：单分片时 node1 承担 68.8% 的写、吞吐 211.6 ops/s；8 分片后最大节点占比 37.5%、吞吐 208.4 ops/s（0.98x），p7 总分两种模式都准确等于 600"
+    "conclusion": "50% 流量集中到 p7：单分片时 node1 承担 68.8% 的写、吞吐 209.4 ops/s；8 分片后最大节点占比 37.5%、吞吐 210.7 ops/s（1.01x），p7 总分两种模式都准确等于 600"
   },
   {
     "name": "cas_race",

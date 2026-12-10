@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""运行单个场景：python experiments/run_one.py <scenario_name>。
+"""Run one scenario by name: python experiments/run_one.py <scenario_name>.
 
-也可直接运行独立场景文件，例如：
-    python scen_hot_key.py
+A standalone scenario file can also be run directly, e.g. python scen_hot_key.py.
 """
 import json
 import os
 import sys
 import time
 import urllib.request
+
+from logutil import log
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "http://127.0.0.1:9000"
@@ -24,27 +25,29 @@ def call(path, body=None, timeout=300):
 
 
 def run(name):
-    """通过 dashboard API 运行一个场景，结果写入 results/<name>.json。"""
+    """Run one scenario through dashboard API and save results/<name>.json."""
     try:
         call("/api/status", timeout=2)
     except Exception:
-        print("ERROR: dashboard 未启动。请先在一个终端运行：python dashboard.py")
+        log("ERROR", "dashboard not reachable; start it first with python dashboard.py")
         return None
     t0 = time.time()
-    print("running %-22s ..." % name, end=" ", flush=True)
+    log("INFO", "scenario start name=%s" % name)
     try:
         res = call("/api/scenario/" + name, {}, timeout=300)
-        print("%s  (%.1fs)" % (res.get("verdict"), time.time() - t0))
-        print("conclusion:", res.get("conclusion"))
-        print("result ->", os.path.join(ROOT, "results", name + ".json"))
+        log("PASS" if res.get("verdict") == "PASS" else "WARN",
+            "scenario done name=%s verdict=%s elapsed=%.1fs" %
+            (name, res.get("verdict"), time.time() - t0))
+        path = os.path.join(ROOT, "results", name + ".json")
+        log("INFO", "result written path=%s" % path)
         return res
     except Exception as e:
-        print("FAILED:", e)
+        log("ERROR", "scenario failed name=%s detail=%s" % (name, e))
         return None
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("usage: python experiments/run_one.py <scenario_name>")
+        log("ERROR", "usage: python experiments/run_one.py <scenario_name>")
         sys.exit(1)
     run(sys.argv[1])
