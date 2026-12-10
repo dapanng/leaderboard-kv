@@ -21,11 +21,19 @@ python dashboard.py
 # 终端 2：依次执行 9 个故障场景（约 100 秒）
 python experiments/run_all.py
 
-# 浏览器
+# 浏览器（只展示实时排行榜）
 http://127.0.0.1:9000
 ```
 
-每个场景会重置集群并真实执行，结果写入 `results/<scenario>.json`，可在仪表盘“查看结果”或直接打开 JSON。
+每个场景会重置集群并真实执行，结果写入 `results/<scenario>.json`，可直接打开 JSON。
+
+只运行某一个场景：
+
+```bash
+python dashboard.py                 # 终端 1
+python scen_hot_key.py              # 终端 2：直接运行独立场景文件
+# 或：python experiments/run_one.py hot_key
+```
 
 重新生成交付物（PPT / Word / 截图）需要额外依赖：
 
@@ -46,7 +54,7 @@ scen_migration.py        场景五：迁移中断与断点续传
 scen_bench.py            场景六：热点分片压测
 scen_consistency.py      场景七~九：CAS、时钟回拨、响应丢失
 experiments/run_all.py   一键跑全部场景
-web/                     仪表盘页面（纯前端，无外部依赖）
+web/                     排行榜展示页（纯前端，只展示排行榜）
 results/                 9 份真实结果 JSON + summary
 screenshots/             真实截图（终端 / VS Code / Chrome headless）及幻灯片裁图
 slides/                  17 页报告 PPT（含演讲者备注）

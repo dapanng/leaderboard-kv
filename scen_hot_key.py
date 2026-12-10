@@ -1,20 +1,13 @@
 #!/usr/bin/env python3
-"""场景三：某个 key 占据 50% 请求时的热点分片实验。
-
-工作负载：50% 写 p7（热点玩家），50% 打散到 p1-p12。
-对照：p7 单分片（全部命中 node1） vs 8 分片（按 shard 轮转打散到 3 个节点）。
-"""
+"""独立场景：hot key。先启动 dashboard.py，再直接运行本文件。"""
 import random
 import time
 from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
-
-from dashboard import PLAYERS
+PLAYERS = ["p%d" % i for i in range(1, 13)]
 from scenario_lib import SHARDS, base_result, checksums, fmt_logs, node_sums, post, sum_of
-
 TOTAL = 1200
 HOT = TOTAL // 2
-
 
 def run_bench(m, sharded, workers=24):
     before = {nid: m.status(nid)["writes_received"] for nid in (1, 2, 3)}
@@ -114,3 +107,10 @@ def scenario_hot_key(m):
                        "p7 总分两种模式都准确等于 600"
                        % (max_share_a, a["ops_per_sec"], max_share_b, b["ops_per_sec"], speedup),
                        "PASS" if ok else "WARN", chart, fmt_logs(m))
+
+if __name__ == "__main__":
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from experiments.run_one import run
+    run("hot_key")

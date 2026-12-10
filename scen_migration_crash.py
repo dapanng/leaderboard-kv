@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""场景七：新节点数据迁移到一半时宕机，断点续传。"""
+"""独立场景：migration crash。先启动 dashboard.py，再直接运行本文件。"""
 import json
 import os
 import time
-
 from scenario_lib import base_result, checksums, fmt_logs, get, post, wait_for
-
 ROOT = os.path.dirname(os.path.abspath(__file__))
-
 
 def scenario_migration_crash(m):
     m.reset()
@@ -109,3 +106,10 @@ def scenario_migration_crash(m):
                          "PASS" if ok else "WARN", chart, fmt_logs(m, (1, 4)))
     m.kill(4)
     return result
+
+if __name__ == "__main__":
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from experiments.run_one import run
+    run("migration_crash")
