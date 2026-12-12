@@ -38,6 +38,25 @@ h1 { margin: 4px 0 2px; font-size: 26px; letter-spacing: .5px; color: #4a3b36; }
 .dot.bad { background: var(--red); box-shadow: 0 0 8px #ff7a7a88; }
 .dot.warn { background: var(--amber); }
 section { margin-top: 18px; }
+.livebar {
+  display: flex; align-items: center; gap: 12px; min-height: 46px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  padding: 10px 16px; box-shadow: 0 6px 18px #e8cdbf33;
+}
+.livebar.running { border-color: #ffc9d2; background: #fff4f6; }
+.livebar.done { border-color: #b6e6d2; background: #f2fbf7; }
+.livebar.error { border-color: #ffc9c9; background: #fff5f5; }
+.liveTag {
+  flex: none; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  color: #8a5a66; background: #ffe3ea;
+}
+.livebar.running .liveTag { color: #a04b5f; background: #ffd6df; }
+.livebar.done .liveTag { color: #2f8064; background: #d9f3e7; }
+.livebar.error .liveTag { color: #a34b4b; background: #ffdede; }
+.liveText { flex: 1; font-size: 13px; color: var(--text); }
+.liveVerdict { flex: none; font-size: 13px; font-weight: 700; }
+.liveVerdict.pass { color: var(--green); }
+.liveVerdict.warn { color: var(--amber); }
 .sec-title { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; }
 .sec-title h2 { font-size: 16px; margin: 0; }
 .sec-title span { color: var(--muted); font-size: 12px; }

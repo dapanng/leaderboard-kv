@@ -7,6 +7,8 @@ was captured when the scenario started.
 """
 import json
 import os
+import queue
+import re
 import threading
 import time
 import urllib.request
@@ -19,6 +21,61 @@ HOT_PLAYER = "p7"
 
 _tokens = {"n": 0}
 _token_lock = threading.Lock()
+
+# A scenario writes to its own key prefix so its delta stays measurable. The
+# web page only reads the lb: prefix, so scenario writes are projected onto the
+# live leaderboard through a bounded async queue. The projection never changes
+# the scenario key or its result; it only makes the ranking move on screen.
+_mirror_q = queue.Queue(maxsize=4000)
+_MIRROR_KEY = re.compile(r"^(?:.*:)?(p\d+):(\d+)$")
+
+
+def _mirror_worker():
+    """Apply queued leaderboard projections without slowing the scenario."""
+    while True:
+        item = _mirror_q.get()
+        if item is None:
+            return
+        m, nid, key, delta = item
+        try:
+            http(m.url(nid) + "/write",
+                 {"key": key, "type": "incr", "delta": delta,
+                  "op_id": new_token("mirror")}, timeout=2.0)
+        except Exception:
+            pass
+        finally:
+            _mirror_q.task_done()
+
+
+for _i in range(4):
+    threading.Thread(target=_mirror_worker, daemon=True).start()
+
+
+def mirror_write(m, nid, body):
+    """Project a scenario increment onto the live lb: leaderboard.
+
+    Only incr writes to keys ending in <player>:<shard> are projected, and a
+    key that is already under lb: is left alone. Failures are ignored because
+    this is a visual projection, never part of the measured result.
+    """
+    if not isinstance(body, dict) or body.get("type") != "incr":
+        return
+    key = body.get("key", "")
+    if not isinstance(key, str) or key.startswith("lb:"):
+        return
+    match = _MIRROR_KEY.match(key)
+    if not match:
+        return
+    player, shard = match.group(1), match.group(2)
+    if player not in PLAYERS or not str(shard).isdigit():
+        return
+    delta = body.get("delta")
+    if not isinstance(delta, (int, float)):
+        return
+    try:
+        _mirror_q.put_nowait((m, nid, "lb:%s:%s" % (player, shard), delta))
+    except queue.Full:
+        pass
 
 
 def new_token(prefix="t"):
@@ -47,7 +104,10 @@ def get(m, nid, path, timeout=2.0):
 
 
 def post(m, nid, path, body, timeout=3.0):
-    return http(m.url(nid) + path, body, timeout=timeout)
+    result = http(m.url(nid) + path, body, timeout=timeout)
+    if path in ("/write", "/safe_write"):
+        mirror_write(m, nid, body)
+    return result
 
 
 def try_post(m, nid, path, body, timeout=3.0):

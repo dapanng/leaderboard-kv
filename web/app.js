@@ -37,10 +37,39 @@ function renderBoard(rows) {
   });
 }
 
+function renderLive(live) {
+  const bar = document.getElementById("liveBar");
+  const tag = document.getElementById("liveTag");
+  const text = document.getElementById("liveText");
+  const verdict = document.getElementById("liveVerdict");
+  if (!bar || !live) return;
+  bar.className = "livebar " + (live.state || "idle");
+  if (live.state === "running") {
+    tag.textContent = "运行中";
+    text.textContent = live.title || live.name;
+    verdict.textContent = "";
+  } else if (live.state === "done") {
+    tag.textContent = "已完成";
+    text.textContent = (live.title || live.name || "") + (live.conclusion ? " · " + live.conclusion : "");
+    verdict.textContent = live.verdict || "";
+    verdict.className = "liveVerdict " + (live.verdict === "PASS" ? "pass" : "warn");
+  } else if (live.state === "error") {
+    tag.textContent = "失败";
+    text.textContent = live.conclusion || "实验执行出错，请看终端日志";
+    verdict.textContent = "ERROR";
+    verdict.className = "liveVerdict warn";
+  } else {
+    tag.textContent = "就绪";
+    text.textContent = "在终端运行 python scen_xxx.py 开始实验；榜单会随写入实时跳动";
+    verdict.textContent = "";
+  }
+}
+
 async function refresh() {
   try {
     const st = await jget("/api/status");
     renderBoard(st.leaderboard || []);
+    renderLive(st.live);
     const up = (st.nodes || []).filter(n => n.up).length;
     const pill = document.getElementById("clusterPill");
     pill.innerHTML = '<span class="dot ' + (up === 3 ? "ok" : "bad") + '"></span>' + up + "/3 副本在线";
