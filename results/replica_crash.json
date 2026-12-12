@@ -18,11 +18,20 @@
   ],
   "steps": [
     {
-      "action": "健康期写入 30 次后，各副本 p7 总分",
+      "action": "健康期写入 30 次（叠加在既有数据之上）",
       "observed": {
-        "node1": 30.0,
-        "node2": 30.0,
-        "node3": 30.0
+        "baseline_sum": {
+          "node1": 0.0,
+          "node2": 0.0,
+          "node3": 0.0
+        },
+        "after_30_writes": {
+          "node1": 30.0,
+          "node2": 30.0,
+          "node3": 30.0
+        },
+        "leaderboard_total_before": 76544.0,
+        "leaderboard_total_now": 76557.0
       }
     },
     {
@@ -34,17 +43,20 @@
     {
       "action": "宕机期间向存活副本写入 10 次后的总分",
       "observed": {
-        "node1": 40.0,
-        "node2": 40.0,
-        "node3": "down"
+        "sums": {
+          "node1": 40.0,
+          "node2": 40.0,
+          "node3": "down"
+        },
+        "leaderboard_total_now": 76594.0
       }
     },
     {
       "action": "node1 状态：写入仍被确认",
       "observed": {
-        "writes_received": 16,
-        "wal_ops": 40,
-        "dropped_replication": 21
+        "writes_received": 136,
+        "wal_ops": 156,
+        "dropped_replication": 135
       }
     },
     {
@@ -52,15 +64,26 @@
       "observed": {
         "node3_sum": 40.0,
         "checksums": {
-          "node1": "d08fe3598c9a052486635b5736c1238d",
-          "node2": "d08fe3598c9a052486635b5736c1238d",
-          "node3": "d08fe3598c9a052486635b5736c1238d"
+          "node1": "fdf854d76ba1716b2496ceb48113d139",
+          "node2": "fdf854d76ba1716b2496ceb48113d139",
+          "node3": "fdf854d76ba1716b2496ceb48113d139"
         },
-        "node3_wal_entries": 30
+        "node3_wal_entries": 161,
+        "delta_vs_baseline": {
+          "node1": 40.0,
+          "node2": 40.0,
+          "node3": 40.0
+        }
       }
     }
   ],
   "metrics": {
+    "scope_prefix": "s1:",
+    "baseline_sums": {
+      "node1": 0.0,
+      "node2": 0.0,
+      "node3": 0.0
+    },
     "writes_before_crash": 30,
     "writes_during_crash": 10,
     "sums_after_crash": {
@@ -73,9 +96,16 @@
       "node2": 40.0,
       "node3": 40.0
     },
+    "delta_sums": {
+      "node1": 40.0,
+      "node2": 40.0,
+      "node3": 40.0
+    },
     "checksums_equal": true,
-    "node3_wal_entries": 30,
-    "converged": true
+    "node3_wal_entries": 161,
+    "converged": true,
+    "leaderboard_total_before": 76544.0,
+    "leaderboard_total_after": 76615.0
   },
   "guarantees": [
     {
@@ -99,11 +129,11 @@
       "why": "重启回放 + 补拉后校验和一致"
     }
   ],
-  "conclusion": "3 副本中 1 个 crash-stop：写不中断，宕机副本恢复后自动追平，三副本 md5 校验和一致",
+  "conclusion": "在持续运行的集群上叠加故障：写入 30 次后 kill node3，期间再写 10 次，存活副本照常确认；node3 重启后 WAL 回放 + catch-up，三副本相对基线各 +40.0，校验和一致",
   "verdict": "PASS",
   "chart": {
     "type": "bar",
-    "title": "三副本 p7 总分：宕机期间 vs 恢复后",
+    "title": "本场景带来的三副本增量（基线之上 +40）",
     "labels": [
       "node1",
       "node2",
@@ -111,15 +141,15 @@
     ],
     "series": [
       {
-        "name": "宕机期间",
+        "name": "基线总分",
         "values": [
-          40.0,
-          40.0,
-          0
+          0.0,
+          0.0,
+          0.0
         ]
       },
       {
-        "name": "恢复后",
+        "name": "恢复后总分",
         "values": [
           40.0,
           40.0,
@@ -129,24 +159,30 @@
     ]
   },
   "logs": [
-    "[node1 17:00:58] recv op ver=24 key=lb:p7:4 applied",
-    "[node1 17:00:58] recv op ver=25 key=lb:p7:5 applied",
-    "[node1 17:00:59] catch-up complete",
-    "[node1 17:01:00] recv op ver=28 key=lb:p7:3 applied",
-    "[node1 17:01:00] recv op ver=26 key=lb:p7:1 applied",
-    "[node1 17:01:00] recv op ver=30 key=lb:p7:5 applied",
-    "[node1 17:01:00] recv op ver=31 key=lb:p7:7 applied",
-    "[node1 17:01:00] recv op ver=33 key=lb:p7:1 applied",
-    "[node2 17:00:58] recv op ver=23 key=lb:p7:3 applied",
-    "[node2 17:00:58] recv op ver=25 key=lb:p7:5 applied",
-    "[node2 17:00:59] catch-up complete",
-    "[node2 17:01:00] recv op ver=27 key=lb:p7:2 applied",
-    "[node2 17:01:00] recv op ver=26 key=lb:p7:0 applied",
-    "[node2 17:01:00] recv op ver=29 key=lb:p7:4 applied",
-    "[node2 17:01:00] recv op ver=30 key=lb:p7:6 applied",
-    "[node2 17:01:00] recv op ver=32 key=lb:p7:0 applied",
-    "[node3 17:01:02] WAL replay done: 0 ops, 8 keys",
-    "[node3 17:01:02] node 3 listening on 7003, peers=['1', '2', '4']"
+    "[node1 19:07:18] recv op ver=112 key=s1:p7:1 applied",
+    "[node1 19:07:18] recv op ver=114 key=s1:p7:3 applied",
+    "[node1 19:07:18] recv op ver=115 key=s1:p7:5 applied",
+    "[node1 19:07:20] recv op ver=124 key=s1:p7:1 applied",
+    "[node1 19:07:20] recv op ver=126 key=s1:p7:3 applied",
+    "[node1 19:07:20] recv op ver=127 key=s1:p7:5 applied",
+    "[node1 19:07:20] recv op ver=128 key=s1:p7:7 applied",
+    "[node1 19:07:20] recv op ver=129 key=s1:p7:1 applied",
+    "[node2 19:07:21] recv op ver=138 key=lb:p9:2 applied",
+    "[node2 19:07:22] recv op ver=139 key=lb:p12:4 applied",
+    "[node2 19:07:22] recv op ver=140 key=lb:p8:4 applied",
+    "[node2 19:07:22] recv op ver=141 key=lb:p8:2 applied",
+    "[node2 19:07:22] recv op ver=142 key=lb:p9:0 applied",
+    "[node2 19:07:23] recv op ver=143 key=lb:p3:2 applied",
+    "[node2 19:07:23] recv op ver=144 key=lb:p1:4 applied",
+    "[node2 19:07:23] recv op ver=145 key=lb:p5:5 applied",
+    "[node3 19:07:22] recv op ver=138 key=lb:p9:2 duplicate",
+    "[node3 19:07:23] recv op ver=136 key=lb:p12:6 duplicate",
+    "[node3 19:07:23] recv op ver=143 key=lb:p3:2 applied",
+    "[node3 19:07:23] recv op ver=141 key=lb:p8:2 duplicate",
+    "[node3 19:07:23] recv op ver=139 key=lb:p12:4 duplicate",
+    "[node3 19:07:23] recv op ver=144 key=lb:p1:4 applied",
+    "[node3 19:07:23] recv op ver=137 key=lb:p9:2 duplicate",
+    "[node3 19:07:23] recv op ver=145 key=lb:p5:5 applied"
   ],
-  "finished_at": "2026-12-10 17:01:04"
+  "finished_at": "2026-12-11 19:07:24"
 }

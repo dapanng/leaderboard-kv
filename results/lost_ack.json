@@ -22,11 +22,11 @@
         "client_ok": false,
         "error": {
           "error": "RemoteDisconnected",
-          "detail": "Remote end closed connection without response"
+          "detail": "Remote end closed connection without response (http://127.0.0.1:7101/write)"
         },
-        "node1_wal_ops_after": 1,
+        "node1_wal_ops_after": 2930,
         "node1_fault_log": [
-          "disk fsync ok, response dropped (lost ack simulation)"
+          "disk fsync ok, response dropped (lost ack simulation) op_id=retry-demo-1796987370741-14"
         ]
       }
     },
@@ -35,19 +35,19 @@
       "observed": {
         "retry1": {
           "ok": true,
-          "version": 1,
+          "version": 1740,
           "value": 5.0,
           "counter": 5.0,
           "duplicate": true
         },
         "retry2": {
           "ok": true,
-          "version": 1,
+          "version": 1740,
           "value": 5.0,
           "counter": 5.0,
           "duplicate": true
         },
-        "wal_ops_after": 1,
+        "wal_ops_after": 2935,
         "p7_sums": {
           "node1": 5.0,
           "node2": 5.0,
@@ -57,12 +57,27 @@
     }
   ],
   "metrics": {
+    "scope_prefix": "s9:",
     "attempts": 3,
     "client_visible_errors": 1,
-    "wal_entries": 1,
-    "counter_final": 5.0,
+    "wal_entries_delta": 1,
+    "counter_delta": {
+      "node1": 5.0,
+      "node2": 5.0,
+      "node3": 5.0
+    },
     "retry_duplicate": true,
-    "idempotent": true
+    "idempotent": true,
+    "baseline_sums": {
+      "node1": 0.0,
+      "node2": 0.0,
+      "node3": 0.0
+    },
+    "final_sums": {
+      "node1": 5.0,
+      "node2": 5.0,
+      "node3": 5.0
+    }
   },
   "guarantees": [
     {
@@ -81,7 +96,7 @@
       "why": "第一次请求得到连接级错误：成功与否不确定，必须带幂等键重试"
     }
   ],
-  "conclusion": "第一次请求连接被断开，但 node1 已 fsync 1 条 WAL；用同一 op_id 重试两次均返回 duplicate，计数只 +5 一次，三副本 p7 总分均为 5",
+  "conclusion": "第一次请求连接被断开，但 node1 已把该 op_id fsync 进 WAL 1 次；用同一 op_id 重试两次均返回 duplicate，计数只 +5 一次，三副本增量均为 5",
   "verdict": "PASS",
   "chart": {
     "type": "bar",
@@ -103,9 +118,14 @@
     ]
   },
   "logs": [
-    "[node1 17:02:43] WAL replay done: 0 ops, 0 keys",
-    "[node1 17:02:43] node 1 listening on 7001, peers=['2', '3', '4']",
-    "[node1 17:02:45] disk fsync ok, response dropped (lost ack simulation)"
+    "[node1 19:09:01] recv op ver=1670 key=hk:shard:p7:2 applied",
+    "[node1 19:09:01] recv op ver=1671 key=hk:shard:p4:2 applied",
+    "[node1 19:09:01] recv op ver=1672 key=hk:shard:p7:2 applied",
+    "[node1 19:09:01] recv op ver=1673 key=hk:shard:p4:5 applied",
+    "[node1 19:09:06] recv op ver=1701 key=clock:demo-1796987345100-9 applied",
+    "[node1 19:09:08] recv op ver=1712 key=clock:demo-1796987345100-9 ignored_stale",
+    "[node1 19:09:09] recv op ver=1712 key=clock:demo-1796987345100-9 applied",
+    "[node1 19:09:30] disk fsync ok, response dropped (lost ack simulation) op_id=retry-demo-1796987370741-14"
   ],
-  "finished_at": "2026-12-10 17:02:47"
+  "finished_at": "2026-12-11 19:09:32"
 }

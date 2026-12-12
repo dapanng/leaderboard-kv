@@ -22,15 +22,15 @@
       "observed": {
         "node1": {
           "value": "B-node2-rolledback",
-          "version": 2,
+          "version": 1701,
           "writer": 2,
-          "ts": 1796893293.3769555
+          "ts": 1796987286.4097795
         },
         "node2": {
           "value": "B-node2-rolledback",
-          "version": 2,
+          "version": 1701,
           "writer": 2,
-          "ts": 1796893293.3769555
+          "ts": 1796987286.4097795
         },
         "node2_clock_offset": -60.0
       }
@@ -40,22 +40,28 @@
       "observed": {
         "node1": {
           "value": "C-node1-fresh",
-          "version": 3,
+          "version": 1706,
           "writer": 1,
-          "ts": 1796893354.4324274
+          "ts": 1796987347.4419923
         },
         "node2": {
           "value": "D-clock-behind",
-          "version": 4,
+          "version": 1712,
           "writer": 2,
-          "ts": 1796893295.4775271
+          "ts": 1796987288.4506543
         },
         "checksums": {
-          "node1": "3fd0504bc2b89a165301d7c9160acbfc",
-          "node2": "e18b7a19b179e2b4a1d6971be30bc8bd",
-          "node3": "e18b7a19b179e2b4a1d6971be30bc8bd"
+          "node1": "11722c6bfd7b9839773935a16d407ec6",
+          "node2": "f8049269796c31f2317dc2f444c5ae62",
+          "node3": "f8049269796c31f2317dc2f444c5ae62"
         },
-        "node1_last_repl_log": []
+        "node1_last_repl_log": [
+          {
+            "ts": 1796987348.46,
+            "level": "REPL",
+            "msg": "recv op ver=1712 key=clock:demo-1796987345100-9 ignored_stale"
+          }
+        ]
       }
     },
     {
@@ -63,66 +69,68 @@
       "observed": {
         "resend": {
           "ok": true,
-          "pushed": 1
+          "pushed": 1,
+          "prefix": "clock:demo-1796987345100-9"
         },
         "node1": {
           "value": "D-clock-behind",
-          "version": 4,
+          "version": 1712,
           "writer": 2,
-          "ts": 1796893295.4775271
+          "ts": 1796987288.4506543
         },
         "node2": {
           "value": "D-clock-behind",
-          "version": 4,
+          "version": 1712,
           "writer": 2,
-          "ts": 1796893295.4775271
+          "ts": 1796987288.4506543
         },
         "checksums_equal": true
       }
     }
   ],
   "metrics": {
+    "key": "clock:demo-1796987345100-9",
     "logical_mode": {
       "node1": {
         "value": "B-node2-rolledback",
-        "version": 2,
+        "version": 1701,
         "writer": 2,
-        "ts": 1796893293.3769555
+        "ts": 1796987286.4097795
       },
       "node2": {
         "value": "B-node2-rolledback",
-        "version": 2,
+        "version": 1701,
         "writer": 2,
-        "ts": 1796893293.3769555
+        "ts": 1796987286.4097795
       }
     },
     "physical_mode": {
       "node1": {
         "value": "C-node1-fresh",
-        "version": 3,
+        "version": 1706,
         "writer": 1,
-        "ts": 1796893354.4324274
+        "ts": 1796987347.4419923
       },
       "node2": {
         "value": "D-clock-behind",
-        "version": 4,
+        "version": 1712,
         "writer": 2,
-        "ts": 1796893295.4775271
+        "ts": 1796987288.4506543
       },
       "diverged": true
     },
     "after_logical_repair": {
       "node1": {
         "value": "D-clock-behind",
-        "version": 4,
+        "version": 1712,
         "writer": 2,
-        "ts": 1796893295.4775271
+        "ts": 1796987288.4506543
       },
       "node2": {
         "value": "D-clock-behind",
-        "version": 4,
+        "version": 1712,
         "writer": 2,
-        "ts": 1796893295.4775271
+        "ts": 1796987288.4506543
       },
       "converged": true,
       "checksums_equal": true
@@ -150,25 +158,30 @@
   "verdict": "PASS",
   "chart": null,
   "logs": [
-    "[node1 17:02:29] WAL replay done: 0 ops, 0 keys",
-    "[node1 17:02:29] node 1 listening on 7001, peers=['2', '3', '4']",
-    "[node1 17:02:33] recv op ver=2 key=clock:demo applied",
-    "[node1 17:02:33] catch-up complete",
-    "[node1 17:02:35] recv op ver=4 key=clock:demo ignored_stale",
-    "[node1 17:02:36] recv op ver=4 key=clock:demo applied",
-    "[node2 17:02:30] WAL replay done: 0 ops, 0 keys",
-    "[node2 17:02:30] node 2 listening on 7002, peers=['1', '3', '4']",
-    "[node2 17:02:32] recv op ver=1 key=clock:demo applied",
-    "[node2 17:02:33] catch-up complete",
-    "[node2 17:02:34] recv op ver=3 key=clock:demo applied",
-    "[node2 17:02:38] resend 1 ops (respecting current fault rules)",
-    "[node3 17:02:31] WAL replay done: 0 ops, 0 keys",
-    "[node3 17:02:31] node 3 listening on 7003, peers=['1', '2', '4']",
-    "[node3 17:02:32] recv op ver=1 key=clock:demo applied",
-    "[node3 17:02:33] recv op ver=2 key=clock:demo applied",
-    "[node3 17:02:33] catch-up complete",
-    "[node3 17:02:34] recv op ver=3 key=clock:demo applied",
-    "[node3 17:02:35] recv op ver=4 key=clock:demo applied"
+    "[node1 19:09:01] recv op ver=1669 key=hk:shard:p7:5 applied",
+    "[node1 19:09:01] recv op ver=1670 key=hk:shard:p7:2 applied",
+    "[node1 19:09:01] recv op ver=1671 key=hk:shard:p4:2 applied",
+    "[node1 19:09:01] recv op ver=1672 key=hk:shard:p7:2 applied",
+    "[node1 19:09:01] recv op ver=1673 key=hk:shard:p4:5 applied",
+    "[node1 19:09:06] recv op ver=1701 key=clock:demo-1796987345100-9 applied",
+    "[node1 19:09:08] recv op ver=1712 key=clock:demo-1796987345100-9 ignored_stale",
+    "[node1 19:09:09] recv op ver=1712 key=clock:demo-1796987345100-9 applied",
+    "[node2 19:09:11] recv op ver=1727 key=lb:p4:6 applied",
+    "[node2 19:09:11] resend 1 ops prefix=clock:demo-1796987345100-9 (respecting current fault rules)",
+    "[node2 19:09:11] recv op ver=1728 key=lb:p10:2 applied",
+    "[node2 19:09:12] recv op ver=1729 key=lb:p12:7 applied",
+    "[node2 19:09:12] recv op ver=1730 key=lb:p10:0 applied",
+    "[node2 19:09:12] recv op ver=1731 key=lb:p9:1 applied",
+    "[node2 19:09:12] recv op ver=1732 key=lb:p6:4 applied",
+    "[node2 19:09:12] recv op ver=1733 key=lb:p11:6 applied",
+    "[node3 19:09:11] recv op ver=1726 key=lb:p4:4 applied",
+    "[node3 19:09:11] recv op ver=1727 key=lb:p4:6 applied",
+    "[node3 19:09:11] recv op ver=1728 key=lb:p10:2 applied",
+    "[node3 19:09:12] recv op ver=1729 key=lb:p12:7 applied",
+    "[node3 19:09:12] recv op ver=1730 key=lb:p10:0 applied",
+    "[node3 19:09:12] recv op ver=1731 key=lb:p9:1 applied",
+    "[node3 19:09:12] recv op ver=1732 key=lb:p6:4 applied",
+    "[node3 19:09:12] recv op ver=1733 key=lb:p11:6 applied"
   ],
-  "finished_at": "2026-12-10 17:02:41"
+  "finished_at": "2026-12-11 19:09:14"
 }

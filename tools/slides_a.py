@@ -158,8 +158,8 @@ def s4_replication(prs):
     text(s, Inches(7.05), Inches(4.48), Inches(5.5), Inches(0.3), "实测证据（对应后面场景）",
          size=12, color=ACCENT, bold=True)
     text(s, Inches(7.05), Inches(4.9), Inches(5.5), Inches(1.5),
-         "重复 3 份：node2 忽略 24 份重复，最终三副本 12/12/12。\n"
-         "延迟乱序：7/12 首应用乱序，13s 后收敛到 12/12/12。\n"
+         "重复 3 份：node2 忽略 58 份重复，最终三副本增量各 +12。\n"
+         "延迟乱序：7/12 首应用乱序，13s 后三副本增量收敛到 +12。\n"
          "重启丢内存：计数归零，但 checksum 与 applied 表由 WAL 恢复。\n"
          "响应丢失：同 op_id 重试 2 次，WAL 仍 1 条，计数只 +5 一次。",
          size=10.5, color=TEXT, spacing=1.4)
@@ -180,16 +180,16 @@ def s5_hot_design(prs):
     tag(s, Inches(0.6), Inches(4.35), Inches(2.55), Inches(0.48),
         "负载分布 68.8% → 37.5%", color=GREEN)
     tag(s, Inches(3.3), Inches(4.35), Inches(2.55), Inches(0.48),
-        "吞吐 1.01×（如实保留）", color=AMBER)
+        "吞吐 0.98×（如实保留）", color=AMBER)
     rect(s, Inches(0.6), Inches(5.05), Inches(5.25), Inches(1.55), fill=PANEL, line=AMBER)
     text(s, Inches(0.8), Inches(5.18), Inches(4.95), Inches(1.25),
-         "本次吞吐 256.1 → 257.6 ops/s（1.01×），历史一轮 0.95×。"
+         "本次吞吐 234.2 → 228.9 ops/s（0.98×）。"
          "三个进程共用同一块磁盘，fsync 串行是瓶颈；分片改变的是负载分布，不是单机 I/O 上限。",
          size=10.3, color=TEXT, spacing=1.35)
     image(s, term("hot_key.png"), Inches(6.15), Inches(1.45), Inches(6.6), Inches(5.0),
           caption="真实截图：终端运行 tools/show_result.py hot_key")
     notes(s, "60 秒：p7 拆 8 分片，50% 流量摊到 3 进程；读求和。单分片 node1 68.8%，8 分片 37.5/37.5/25，"
-             "p7 总分两次都 600。本次吞吐 256→258（1.01×），之前一轮 0.95×。必须如实说明共享磁盘瓶颈。"
+             "p7 总分两次都 600。本次吞吐 234.2→228.9（0.98×）。必须如实说明共享磁盘瓶颈。"
              "追问 node3 25%：8 对 3 取模是 3/3/2。")
 
 
@@ -197,7 +197,7 @@ def s6_cas_clock(prs):
     s = slide(prs)
     header(s, 6, "03 · 关键设计 C", "安全 key：CAS 提交点在锁内二次比较；排序不靠墙钟")
     codebox(s, Inches(0.6), Inches(1.5), Inches(6.0), Inches(2.5),
-            '# node.py:431  CAS 提交前二次比较（锁内）\n'
+            '# node.py:531  CAS 提交前二次比较（锁内）\n'
             'if not n.ablate_cas_check and cur_ver != expected:\n'
             '    n.cas_conflicts += 1\n'
             '    return {"ok": False, "conflict": True, ...}\n\n'
@@ -237,13 +237,13 @@ def s7_method(prs):
             text(s, x + Inches(2.86), Inches(1.57), Inches(0.3), Inches(0.5), "→",
                  size=16, color=MUTED)
     table(s, [
-        ["场景", "注入", "关键观测（实测）", "结果"],
-        ["1 副本宕机", "kill node3 + 宕机期间 10 写", "40/40/down → 40/40/40，校验和一致", "PASS"],
-        ["2 分区+重复", "双向 drop；恢复后 dup=3", "重复忽略 24；12/12/12", "PASS"],
-        ["3 延迟乱序", "delay=10s, jitter=3s（无 drop）", "1.2s 12/0/12；乱序 7 条；到齐 12/12/12", "PASS"],
-        ["4 重启丢内存", "kill node2 后原目录重启", "计数清零；checksum/p7 不变；applied 重建", "PASS"],
-        ["5 迁移中断", "80 key 迁到 40 时 kill node4", "resumed_from=40；80/80；md5 一致", "PASS"],
-        ["6 单 key 50%", "1200 ops，p7 占 600，单分片 vs 8 分片", "写占比 68.8%→37.5%；总分均 600", "PASS"],
+        ["场景", "注入", "关键观测（实测，相对基线的增量）", "结果"],
+        ["1 副本宕机", "kill node3 + 宕机期间 10 写", "三副本各 +40，校验和一致", "PASS"],
+        ["2 分区+重复", "双向 drop；恢复后 dup=3", "重复忽略 58；最终各 +12", "PASS"],
+        ["3 延迟乱序", "delay=10s, jitter=3s（无 drop）", "延迟期落后；到齐后各 +12", "PASS"],
+        ["4 重启丢内存", "kill node2 后原目录重启", "计数归零；checksum/增量不变；applied 重建", "PASS"],
+        ["5 迁移中断", "144 key 迁到 80 时 kill node4", "resumed_from=80；144/144；md5 一致", "PASS"],
+        ["6 单 key 50%", "1200 ops，p7 占 600，单分片 vs 8 分片", "写占比 68.8%→37.5%；增量均 600", "PASS"],
         ["7 并发 CAS", "双客户端同 expected；删比较对照", "1 成功 1 冲突；删比较后 11（丢失更新）", "PASS"],
         ["8 时钟回拨", "node2 clock -60s；logical↔physical", "物理模式拒绝新写；修复后一致", "PASS"],
         ["9 响应丢失", "fsync 后断响应；同 op_id 重试 2 次", "WAL 1 条；计数只 +5；duplicate=true", "PASS"],

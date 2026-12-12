@@ -14,10 +14,10 @@
   ],
   "steps": [
     {
-      "action": "基线：p7 单分片，1200 次写（50% 热点）",
+      "action": "对照组 A：p7 单分片，1200 次写（50% 热点）",
       "observed": {
-        "ops_per_sec": 214.8,
-        "seconds": 5.585,
+        "ops_per_sec": 234.2,
+        "seconds": 5.124,
         "writes_per_node": {
           "node1": 825,
           "node2": 225,
@@ -28,16 +28,16 @@
           "node2": 18.8,
           "node3": 12.5
         },
-        "p7_sum": 600.0,
+        "p7_delta": 600.0,
         "errors": 0,
-        "convergence_seconds": 0.08
+        "convergence_seconds": 0.05
       }
     },
     {
-      "action": "8 分片：同样 1200 次写（50% 热点）",
+      "action": "对照组 B：8 分片，同样 1200 次写（50% 热点）",
       "observed": {
-        "ops_per_sec": 211.5,
-        "seconds": 5.674,
+        "ops_per_sec": 228.9,
+        "seconds": 5.243,
         "writes_per_node": {
           "node1": 450,
           "node2": 450,
@@ -48,84 +48,83 @@
           "node2": 37.5,
           "node3": 25.0
         },
-        "p7_sum": 600.0,
+        "p7_delta": 600.0,
         "errors": 0,
-        "convergence_seconds": 0.1
+        "convergence_seconds": 0.26
       }
     }
   ],
   "metrics": {
-    "workload": "1200 ops, 50%% p7, 50%% p1-p12",
+    "workload": "1200 ops, 50% p7, 50% p1-p12",
     "hot_ops": 600,
+    "group_a_prefix": "hk:single:",
+    "group_b_prefix": "hk:shard:",
     "baseline": {
       "mode": "single",
-      "seconds": 5.585,
-      "ops_per_sec": 214.8,
+      "prefix": "hk:single:",
+      "seconds": 5.124,
+      "ops_per_sec": 234.2,
       "errors": 0,
       "writes_per_node": {
         "node1": 825,
         "node2": 225,
         "node3": 150
       },
-      "p7_sum": 600.0,
-      "all_players_sum": 1200.0,
+      "p7_sum_before": 0.0,
+      "p7_sum_after": 600.0,
+      "p7_delta": 600.0,
       "node_share": {
         "node1": 68.8,
         "node2": 18.8,
         "node3": 12.5
       },
       "checksums": {
-        "node1": "d900c866dd310bebbabdb5375b31c434",
-        "node2": "d900c866dd310bebbabdb5375b31c434",
-        "node3": "d900c866dd310bebbabdb5375b31c434"
+        "node1": "8f5638c8d44786417692197bdc3d5415",
+        "node2": "8f5638c8d44786417692197bdc3d5415",
+        "node3": "8f5638c8d44786417692197bdc3d5415"
       },
-      "convergence_seconds": 0.08,
-      "sums_per_node": {
-        "node1": 600.0,
-        "node2": 600.0,
-        "node3": 600.0
-      }
+      "convergence_seconds": 0.05
     },
     "sharded": {
       "mode": "sharded8",
-      "seconds": 5.674,
-      "ops_per_sec": 211.5,
+      "prefix": "hk:shard:",
+      "seconds": 5.243,
+      "ops_per_sec": 228.9,
       "errors": 0,
       "writes_per_node": {
         "node1": 450,
         "node2": 450,
         "node3": 300
       },
-      "p7_sum": 600.0,
-      "all_players_sum": 1200.0,
+      "p7_sum_before": 0.0,
+      "p7_sum_after": 600.0,
+      "p7_delta": 600.0,
       "node_share": {
         "node1": 37.5,
         "node2": 37.5,
         "node3": 25.0
       },
       "checksums": {
-        "node1": "d1abfa2318d2c9c4d034b96d82e16651",
-        "node2": "d1abfa2318d2c9c4d034b96d82e16651",
-        "node3": "d1abfa2318d2c9c4d034b96d82e16651"
+        "node1": "a745ece09872b9350a6932be8c4db786",
+        "node2": "a745ece09872b9350a6932be8c4db786",
+        "node3": "a745ece09872b9350a6932be8c4db786"
       },
-      "convergence_seconds": 0.1,
-      "sums_per_node": {
-        "node1": 600.0,
-        "node2": 600.0,
-        "node3": 600.0
-      }
+      "convergence_seconds": 0.26
     },
     "speedup": 0.98,
     "max_node_share_before": 68.8,
     "max_node_share_after": 37.5,
+    "p7_delta_single": 600.0,
+    "p7_delta_sharded": 600.0,
     "correct_sum_both": true,
-    "sharded_checksums_equal": true
+    "group_a_checksums_equal": true,
+    "group_b_checksums_equal": true
   },
   "guarantees": [
     {
       "name": "计数正确性（不丢不重）",
       "status": "KEPT",
-      "why": "两种模式 p7 总分都等于 600 次热点写；分片读聚合正确"
+      "why": "两种模式 p7 增量都等于 600 次热点写；分片读聚合正确"
     },
     {
       "name": "热点打散",
@@ -135,7 +134,7 @@
     {
       "name": "吞吐",
       "status": "DEGRADED",
-      "why": "实测 214.8 -> 211.5 ops/s（0.98x）"
+      "why": "实测 234.2 -> 228.9 ops/s（0.98x）"
     },
     {
       "name": "读一致性",
@@ -143,7 +142,7 @@
       "why": "读求和可能滞后于最新写（场景允许）"
     }
   ],
-  "conclusion": "50% 流量集中到 p7：单分片时 node1 承担 68.8% 的写、吞吐 214.8 ops/s；8 分片后最大节点占比 37.5%、吞吐 211.5 ops/s（0.98x），p7 总分两种模式都准确等于 600",
+  "conclusion": "50% 流量集中到 p7：单分片时 node1 承担 68.8% 的写、吞吐 234.2 ops/s；8 分片后最大节点占比 37.5%、吞吐 228.9 ops/s（0.98x），p7 增量两种模式都准确等于 600",
   "verdict": "PASS",
   "chart": {
     "type": "bar",
@@ -173,30 +172,30 @@
     ]
   },
   "logs": [
-    "[node1 17:02:16] recv op ver=807 key=lb:p1:2 applied",
-    "[node1 17:02:16] recv op ver=809 key=lb:p7:2 applied",
-    "[node1 17:02:16] recv op ver=809 key=lb:p7:4 applied",
-    "[node1 17:02:17] recv op ver=811 key=lb:p7:7 applied",
-    "[node1 17:02:17] recv op ver=811 key=lb:p7:5 applied",
-    "[node1 17:02:17] recv op ver=812 key=lb:p3:4 applied",
-    "[node1 17:02:17] recv op ver=812 key=lb:p4:5 applied",
-    "[node1 17:02:17] recv op ver=813 key=lb:p6:7 applied",
-    "[node2 17:02:16] recv op ver=807 key=lb:p1:2 applied",
-    "[node2 17:02:16] recv op ver=808 key=lb:p7:3 applied",
-    "[node2 17:02:17] recv op ver=809 key=lb:p2:3 applied",
-    "[node2 17:02:17] recv op ver=809 key=lb:p7:2 applied",
-    "[node2 17:02:17] recv op ver=810 key=lb:p7:6 applied",
-    "[node2 17:02:17] recv op ver=811 key=lb:p7:5 applied",
-    "[node2 17:02:17] recv op ver=812 key=lb:p4:5 applied",
-    "[node2 17:02:17] recv op ver=814 key=lb:p5:6 applied",
-    "[node3 17:02:16] recv op ver=807 key=lb:p12:1 applied",
-    "[node3 17:02:16] recv op ver=809 key=lb:p2:3 applied",
-    "[node3 17:02:16] recv op ver=809 key=lb:p7:4 applied",
-    "[node3 17:02:16] recv op ver=810 key=lb:p7:6 applied",
-    "[node3 17:02:16] recv op ver=811 key=lb:p7:7 applied",
-    "[node3 17:02:16] recv op ver=812 key=lb:p3:4 applied",
-    "[node3 17:02:16] recv op ver=813 key=lb:p6:7 applied",
-    "[node3 17:02:16] recv op ver=814 key=lb:p5:6 applied"
+    "[node1 19:09:01] recv op ver=1657 key=hk:shard:p7:5 applied",
+    "[node1 19:09:01] recv op ver=1668 key=hk:shard:p7:5 applied",
+    "[node1 19:09:01] recv op ver=1655 key=hk:shard:p7:2 applied",
+    "[node1 19:09:01] recv op ver=1669 key=hk:shard:p7:5 applied",
+    "[node1 19:09:01] recv op ver=1670 key=hk:shard:p7:2 applied",
+    "[node1 19:09:01] recv op ver=1671 key=hk:shard:p4:2 applied",
+    "[node1 19:09:01] recv op ver=1672 key=hk:shard:p7:2 applied",
+    "[node1 19:09:01] recv op ver=1673 key=hk:shard:p4:5 applied",
+    "[node2 19:09:01] recv op ver=1657 key=hk:shard:p7:5 applied",
+    "[node2 19:09:01] recv op ver=1668 key=hk:shard:p7:5 applied",
+    "[node2 19:09:01] recv op ver=1669 key=hk:shard:p7:5 applied",
+    "[node2 19:09:01] recv op ver=1670 key=hk:shard:p7:2 applied",
+    "[node2 19:09:01] recv op ver=1671 key=hk:shard:p4:2 applied",
+    "[node2 19:09:01] recv op ver=1673 key=hk:shard:p4:5 applied",
+    "[node2 19:09:01] recv op ver=1672 key=hk:shard:p7:2 applied",
+    "[node2 19:09:02] recv op ver=1674 key=lb:p1:7 applied",
+    "[node3 19:09:01] recv op ver=1652 key=hk:shard:p7:1 applied",
+    "[node3 19:09:01] recv op ver=1657 key=hk:shard:p7:1 applied",
+    "[node3 19:09:01] recv op ver=1659 key=hk:shard:p5:6 applied",
+    "[node3 19:09:01] recv op ver=1642 key=hk:shard:p3:6 applied",
+    "[node3 19:09:01] recv op ver=1639 key=hk:shard:p7:3 applied",
+    "[node3 19:09:01] recv op ver=1661 key=hk:shard:p7:4 applied",
+    "[node3 19:09:01] recv op ver=1666 key=hk:shard:p12:1 applied",
+    "[node3 19:09:02] recv op ver=1674 key=lb:p1:7 applied"
   ],
-  "finished_at": "2026-12-10 17:02:18"
+  "finished_at": "2026-12-11 19:09:03"
 }

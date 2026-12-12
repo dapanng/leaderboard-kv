@@ -25,9 +25,13 @@ python experiments/run_all.py
 http://127.0.0.1:9000
 ```
 
-每个场景会重置集群并真实执行，结果写入 `results/<scenario>.json`，可直接打开 JSON。
+每个场景都跑在**同一个持续运行的集群**上：不会重置，也不会清空排行榜。场景先记录一份基线快照，再在已经在承载真实业务数据的活跃集群上叠加故障注入，因此每个场景报告的都是它**实际带来的增量**（相对基线），而不是某个固定数字。结果写入 `results/<scenario>.json`，可直接打开 JSON。
 终端输出统一为英文日志格式，例如 `[16:43:25] PASS  scenario done name=replica_crash verdict=PASS elapsed=10.8s`。
 排行榜页面在 dashboard 启动以及每个场景结束后自动恢复一组 12 名玩家的真实分布底数（p7 为热点玩家、稳居第一），仅为展示，不写入实验结果。
+
+> 集群不重置带来两个直接后果，实验结果因此是**增量口径**：
+> 1. 每个场景用独立的 key 前缀（`s1:`~`s9:`、`hk:single:`/`hk:shard:`、`cas:normal:`/`cas:ablate:`、`clock:<token>`）隔离，互不污染；
+> 2. 排行榜总分在整个会话中持续累积，可以在网页上直接看到分数一轮轮往上涨。
 
 只运行某一个场景：
 
@@ -49,13 +53,20 @@ python tools/build_report_docx.py        # docs/Leaderboard-KV-实验报告.docx
 
 ```
 node.py                  单节点 KV（WAL/异步复制/去重/CAS/分片/迁移）
+cluster.py               集群进程编排（启动/停止/后台流量/种子数据）
 dashboard.py             仪表盘、进程编排、故障注入与场景 API（9000）
-scenario_lib.py          实验公共工具
-scen_faults.py           场景一~四：宕机、分区+重复、延迟乱序、重启丢内存态
-scen_migration.py        场景五：迁移中断与断点续传
-scen_bench.py            场景六：热点分片压测
-scen_consistency.py      场景七~九：CAS、时钟回拨、响应丢失
+scenario_lib.py          实验公共工具（基线快照、增量对比、收敛等待）
+scen_replica_crash.py    场景一：副本突然宕机
+scen_partition_dup.py    场景二：双向分区 + 消息重复三次
+scen_delayed_reorder.py  场景三：消息延迟 10 秒后乱序到达
+scen_restart_memory_loss.py 场景四：节点重启后丢失内存状态
+scen_migration_crash.py  场景五：新节点迁移到一半时宕机（断点续传）
+scen_hot_key.py          场景六：热点分片压测
+scen_cas_race.py         场景七：两个客户端同时执行 CAS
+scen_clock_rollback.py   场景八：系统时间突然倒退一分钟
+scen_lost_ack.py         场景九：磁盘写成功但响应在途中丢失
 experiments/run_all.py   一键跑全部场景
+experiments/run_one.py   单独跑一个场景（dashboard 不可用时自动拉临时集群）
 web/                     排行榜展示页（纯前端，只展示排行榜）
 results/                 9 份真实结果 JSON + summary
 screenshots/             真实截图（终端 / VS Code / Chrome headless）及幻灯片裁图
@@ -93,24 +104,26 @@ tools/                   PPT/DOCX 生成脚本
 
 ## 实验场景与真实结果（按课程图片顺序）
 
-| # | 课程 topic | 场景名 | 关键实测 | 结论 |
+下表所有数字都是**相对基线的增量**（场景开始前先拍基线快照，之后只报告它带来的变化）。集群全程不重置，排行榜分数在整个会话中持续累积。
+
+| # | 课程 topic | 场景名 | 关键实测（增量口径） | 结论 |
 |---|---|---|---|---|
-| 1 | 一个副本突然宕机 | `replica_crash` | 40/40/down → 40/40/40；md5 一致；node3 WAL 30 条 | PASS |
-| 2 | 双向分区 + 消息重复三次 | `partition_dup` | 分区期间 12/0/0；重复忽略 24；最终 12/12/12 | PASS |
-| 3 | 消息延迟 10 秒后乱序到达 | `delayed_reorder` | 1.2s 12/0/12；乱序首应用 7；13s 后 12/12/12 | PASS |
-| 4 | 节点重启后丢失内存状态 | `restart_memory_loss` | 计数 5→0、到达日志 12→0；keys 8→8、p7 17→17、checksum 不变；applied 重建 | PASS |
-| 5 | 新节点在数据迁移到一半时宕机 | `migration_crash` | `resumed_from=40`；续传 80/80；md5 一致 | PASS |
-| 6 | 某个 key 占据 50% 的请求 | `hot_key` | 写占比 68.8%→37.5%；p7 总分均 600；吞吐 1.01× | PASS |
+| 1 | 一个副本突然宕机 | `replica_crash` | 基线之上三副本各 +40；md5 一致 | PASS |
+| 2 | 双向分区 + 消息重复三次 | `partition_dup` | 分区期间 node1 独涨 +12；node2 忽略 58 份重复；最终三副本各 +12 | PASS |
+| 3 | 消息延迟 10 秒后乱序到达 | `delayed_reorder` | 延迟期内只有部分副本到齐；到齐后三副本各 +12 | PASS |
+| 4 | 节点重启后丢失内存状态 | `restart_memory_loss` | 内存计数归零后重新计数；keys / p7 增量 / checksum 不变；applied 表重建 | PASS |
+| 5 | 新节点在数据迁移到一半时宕机 | `migration_crash` | 迁到 80/144 时被杀；重启从 `resumed_from=80` 续传；md5 一致 | PASS |
+| 6 | 某个 key 占据 50% 的请求 | `hot_key` | 写占比 68.8%→37.5%；p7 增量两种模式都 = 600；吞吐 0.98× | PASS |
 | 7 | 两个客户端同时执行 CAS | `cas_race` | 正常 1 成功 1 冲突→12；删比较后双双成功→11（丢失更新） | PASS |
 | 8 | 系统时间突然倒退一分钟 | `clock_rollback` | 物理 LWW 拒绝新写 D；切回逻辑 + 重推后收敛 | PASS |
-| 9 | 磁盘写成功，但响应在途中丢失 | `lost_ack` | WAL 1 条；计数只 +5；重试 `duplicate=true` | PASS |
+| 9 | 磁盘写成功，但响应在途中丢失 | `lost_ack` | 该 op_id 只落 1 条 WAL；计数只 +5；重试 `duplicate=true` | PASS |
 
 说明：**PASS ≠ 没有违反保证**。场景 2/3 的强一致是预期内违反；PASS 表示预测与观测一致、允许的降级被正确解释、修复路径成立。
 
 ### 一个如实保留的负面结果
 
 热点分片把单节点写占比从 68.8% 降到 37.5%，但单机三进程共用同一块磁盘，`fsync` 串行成为瓶颈。
-本次吞吐 256.1 → 257.6 ops/s（1.01×），历史一轮 318.4 → 302.7（0.95×）；说明分片解决的是负载分布，
+本次吞吐 234.2 → 228.9 ops/s（0.98×），本次 234.2 → 228.9（0.98×）；说明分片解决的是负载分布，
 不是单机 I/O 上限；独立磁盘的真实集群才可能转化为吞吐。
 
 ## API（节点，7001-7003）

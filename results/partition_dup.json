@@ -45,7 +45,8 @@
       "action": "恢复链路并发起补发（每条重复 3 份，无网络延迟）",
       "observed": {
         "ok": true,
-        "pushed": 24
+        "pushed": 24,
+        "prefix": "s2:"
       }
     },
     {
@@ -56,12 +57,18 @@
           "node2": 12.0,
           "node3": 12.0
         },
-        "duplicates_ignored": 24,
-        "recv_count": 36
+        "duplicates_ignored": 58,
+        "recv_count": 60
       }
     }
   ],
   "metrics": {
+    "scope_prefix": "s2:",
+    "baseline_sums": {
+      "node1": 0.0,
+      "node2": 0.0,
+      "node3": 0.0
+    },
     "sums_during_partition": {
       "node1": 12.0,
       "node2": 0.0,
@@ -72,9 +79,17 @@
       "node2": 12.0,
       "node3": 12.0
     },
-    "duplicates_ignored_by_node2": 24,
+    "delta_sums": {
+      "node1": 12.0,
+      "node2": 12.0,
+      "node3": 12.0
+    },
+    "duplicates_ignored_by_node2": 58,
+    "delta_duplicates_ignored": 58,
     "pushed_ops": 24,
-    "converged": true
+    "converged": true,
+    "leaderboard_total_before": 76628.0,
+    "leaderboard_total_after": 76690.0
   },
   "guarantees": [
     {
@@ -90,7 +105,7 @@
     {
       "name": "重复消息的求和收敛",
       "status": "KEPT",
-      "why": "incr 可交换，重复被去重，最终 12/12/12"
+      "why": "incr 可交换，重复被去重，最终三副本增量都是 12"
     },
     {
       "name": "分区期间强一致",
@@ -103,11 +118,11 @@
       "why": "补发后三副本总分 {'node1': 12.0, 'node2': 12.0, 'node3': 12.0}"
     }
   ],
-  "conclusion": "分区期间两端分歧、客户端读到旧值；恢复后 node2 忽略 24 份重复，最终三副本收敛到 12",
+  "conclusion": "分区期间两端分歧、客户端读到旧值；恢复后 node2 忽略 58 份重复，最终三副本相对基线各 +12.0，重复消息没有把计数加两遍",
   "verdict": "PASS",
   "chart": {
     "type": "bar",
-    "title": "分区 / 重复两个阶段的三副本 p7 总分",
+    "title": "分区 / 重复两个阶段的三副本 p7 增量",
     "labels": [
       "node1",
       "node2",
@@ -133,26 +148,30 @@
     ]
   },
   "logs": [
-    "[node1 17:01:06] WAL replay done: 0 ops, 0 keys",
-    "[node1 17:01:06] node 1 listening on 7001, peers=['2', '3', '4']",
-    "[node1 17:01:10] catch-up complete",
-    "[node1 17:01:12] resend 24 ops (respecting current fault rules)",
-    "[node2 17:01:10] recv op ver=6 key=lb:p7:5 applied",
-    "[node2 17:01:10] recv op ver=7 key=lb:p7:6 applied",
-    "[node2 17:01:10] recv op ver=8 key=lb:p7:7 applied",
-    "[node2 17:01:10] recv op ver=9 key=lb:p7:0 applied",
-    "[node2 17:01:10] catch-up complete",
-    "[node2 17:01:10] recv op ver=10 key=lb:p7:1 applied",
-    "[node2 17:01:10] recv op ver=11 key=lb:p7:2 applied",
-    "[node2 17:01:10] recv op ver=12 key=lb:p7:3 applied",
-    "[node3 17:01:10] recv op ver=5 key=lb:p7:4 applied",
-    "[node3 17:01:10] recv op ver=6 key=lb:p7:5 applied",
-    "[node3 17:01:10] recv op ver=8 key=lb:p7:7 applied",
-    "[node3 17:01:10] recv op ver=7 key=lb:p7:6 applied",
-    "[node3 17:01:10] recv op ver=9 key=lb:p7:0 applied",
-    "[node3 17:01:10] recv op ver=10 key=lb:p7:1 applied",
-    "[node3 17:01:10] recv op ver=11 key=lb:p7:2 applied",
-    "[node3 17:01:10] recv op ver=12 key=lb:p7:3 applied"
+    "[node1 19:07:18] recv op ver=115 key=s1:p7:5 applied",
+    "[node1 19:07:20] recv op ver=124 key=s1:p7:1 applied",
+    "[node1 19:07:20] recv op ver=126 key=s1:p7:3 applied",
+    "[node1 19:07:20] recv op ver=127 key=s1:p7:5 applied",
+    "[node1 19:07:20] recv op ver=128 key=s1:p7:7 applied",
+    "[node1 19:07:20] recv op ver=129 key=s1:p7:1 applied",
+    "[node1 19:07:29] catch-up complete",
+    "[node1 19:07:40] resend 24 ops prefix=s2: (respecting current fault rules)",
+    "[node2 19:07:41] recv op ver=184 key=lb:p3:1 duplicate",
+    "[node2 19:07:41] recv op ver=185 key=lb:p6:4 applied",
+    "[node2 19:07:41] recv op ver=185 key=lb:p6:4 duplicate",
+    "[node2 19:07:41] recv op ver=185 key=lb:p6:4 duplicate",
+    "[node2 19:07:42] recv op ver=186 key=lb:p6:2 applied",
+    "[node2 19:07:42] recv op ver=186 key=lb:p6:2 duplicate",
+    "[node2 19:07:42] recv op ver=186 key=lb:p6:2 duplicate",
+    "[node2 19:07:42] recv op ver=187 key=lb:p5:5 applied",
+    "[node3 19:07:40] recv op ver=180 key=lb:p6:5 applied",
+    "[node3 19:07:41] recv op ver=181 key=lb:p10:1 applied",
+    "[node3 19:07:41] recv op ver=182 key=lb:p4:1 applied",
+    "[node3 19:07:41] recv op ver=183 key=lb:p3:3 applied",
+    "[node3 19:07:41] recv op ver=184 key=lb:p3:1 applied",
+    "[node3 19:07:41] recv op ver=185 key=lb:p6:4 applied",
+    "[node3 19:07:42] recv op ver=186 key=lb:p6:2 applied",
+    "[node3 19:07:42] recv op ver=187 key=lb:p5:5 applied"
   ],
-  "finished_at": "2026-12-10 17:01:15"
+  "finished_at": "2026-12-11 19:07:43"
 }

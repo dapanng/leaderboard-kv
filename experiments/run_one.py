@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Run one scenario by name: python experiments/run_one.py <scenario_name>.
 
-A standalone scenario file can also be run directly, e.g. python scen_hot_key.py.
+The dashboard is used when it is up. When it is not, a temporary cluster is
+started on ports 7101-7104 so a scenario file can always be run on its own.
 """
 import json
 import os
@@ -16,6 +17,8 @@ except ImportError:
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "http://127.0.0.1:9000"
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 
 
 def call(path, body=None, timeout=300):
@@ -27,26 +30,71 @@ def call(path, body=None, timeout=300):
         return json.loads(r.read())
 
 
-def run(name):
-    """Run one scenario through dashboard API and save results/<name>.json."""
+def dashboard_up():
     try:
         call("/api/status", timeout=2)
+        return True
     except Exception:
-        log("ERROR", "dashboard not reachable; start it first with python dashboard.py")
-        return None
+        return False
+
+
+def run_via_dashboard(name):
     t0 = time.time()
-    log("INFO", "scenario start name=%s" % name)
+    log("INFO", "scenario start name=%s via=dashboard" % name)
     try:
         res = call("/api/scenario/" + name, {}, timeout=300)
-        log("PASS" if res.get("verdict") == "PASS" else "WARN",
-            "scenario done name=%s verdict=%s elapsed=%.1fs" %
-            (name, res.get("verdict"), time.time() - t0))
-        path = os.path.join(ROOT, "results", name + ".json")
-        log("INFO", "result written path=%s" % path)
-        return res
     except Exception as e:
         log("ERROR", "scenario failed name=%s detail=%s" % (name, e))
         return None
+    log("PASS" if res.get("verdict") == "PASS" else "WARN",
+        "scenario done name=%s verdict=%s elapsed=%.1fs" %
+        (name, res.get("verdict"), time.time() - t0))
+    path = os.path.join(ROOT, "results", name + ".json")
+    log("INFO", "result written path=%s" % path)
+    return res
+
+
+def run_standalone(name):
+    """Start a throwaway cluster on 7101-7104 and run the scenario on it."""
+    from cluster import STANDALONE_PORTS, Manager
+    import scenarios
+
+    fn = scenarios.SCENARIOS.get(name)
+    if not fn:
+        log("ERROR", "unknown scenario name=%s" % name)
+        return None
+
+    m = Manager(ports=STANDALONE_PORTS, data_sub="data_standalone", log_sub="logs_standalone")
+    t0 = time.time()
+    log("INFO", "scenario start name=%s via=standalone ports=7101-7104" % name)
+    try:
+        for nid in (1, 2, 3):
+            m.spawn(nid)
+        m.seed_demo_scores()
+        res = fn(m)
+    except Exception as e:
+        log("ERROR", "scenario failed name=%s detail=%s" % (name, e))
+        return None
+    finally:
+        m.ambient_stop()
+        m.shutdown()
+    path = os.path.join(ROOT, "results", name + ".json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(res, f, ensure_ascii=False, indent=2)
+    log("PASS" if res.get("verdict") == "PASS" else "WARN",
+        "scenario done name=%s verdict=%s elapsed=%.1fs" %
+        (name, res.get("verdict"), time.time() - t0))
+    log("INFO", "result written path=%s" % path)
+    return res
+
+
+def run(name):
+    """Run one scenario and save results/<name>.json."""
+    if dashboard_up():
+        return run_via_dashboard(name)
+    log("INFO", "dashboard not reachable; starting a temporary cluster instead")
+    return run_standalone(name)
 
 
 if __name__ == "__main__":

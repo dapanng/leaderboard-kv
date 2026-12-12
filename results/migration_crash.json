@@ -20,23 +20,23 @@
     {
       "action": "源集群写入 80 次生成待迁移数据",
       "observed": {
-        "node1_keys": 80,
-        "node1_checksum": "cd6dc8b70727b093f0f7225877218b94"
+        "node1_keys": 144,
+        "node1_checksum": "6915ca17643bd229b0e7f83c20efe6b1"
       }
     },
     {
       "action": "node4 迁移进度过半，准备 kill",
       "observed": {
-        "offset": 40,
-        "total": 80,
-        "node4_keys": 40
+        "offset": 80,
+        "total": 144,
+        "node4_keys": 80
       }
     },
     {
       "action": "kill node4 后读取磁盘断点文件",
       "observed": {
         "checkpoint": {
-          "offset": 40
+          "offset": 80
         },
         "process_alive": false
       }
@@ -47,114 +47,156 @@
         "migration": {
           "active": false,
           "done": true,
-          "offset": 80,
-          "total": 80,
-          "resumed_from": 40,
+          "offset": 144,
+          "total": 144,
+          "resumed_from": 80,
           "verified": true
         },
-        "node4_keys": 80,
+        "node4_keys": 144,
         "checksums": {
-          "node1": "cd6dc8b70727b093f0f7225877218b94",
-          "node4": "cd6dc8b70727b093f0f7225877218b94"
+          "node1": "6915ca17643bd229b0e7f83c20efe6b1",
+          "node4": "6915ca17643bd229b0e7f83c20efe6b1"
         },
         "checksums_equal": true
       }
     }
   ],
   "metrics": {
-    "total_keys": 80,
-    "crash_offset": 40,
-    "resumed_from": 40,
-    "final_offset": 80,
-    "node4_keys": 80,
-    "checksum_node1": "cd6dc8b70727b093f0f7225877218b94",
-    "checksum_node4": "cd6dc8b70727b093f0f7225877218b94",
+    "total_keys": 144,
+    "crash_offset": 80,
+    "resumed_from": 80,
+    "final_offset": 144,
+    "node4_keys": 144,
+    "checksum_node1": "6915ca17643bd229b0e7f83c20efe6b1",
+    "checksum_node4": "6915ca17643bd229b0e7f83c20efe6b1",
     "checksums_equal": true,
     "killed_process_alive_after": false,
     "resumed": true,
     "samples": [
       {
-        "t": 0.02,
-        "offset": 10,
-        "total": 80,
-        "done": false
-      },
-      {
-        "t": 0.12,
-        "offset": 20,
-        "total": 80,
-        "done": false
-      },
-      {
-        "t": 0.23,
-        "offset": 20,
-        "total": 80,
-        "done": false
-      },
-      {
-        "t": 0.34,
+        "t": 0.0,
         "offset": 30,
-        "total": 80,
+        "total": 144,
         "done": false
       },
       {
-        "t": 0.44,
+        "t": 0.11,
         "offset": 30,
-        "total": 80,
+        "total": 144,
         "done": false
       },
       {
-        "t": 0.56,
+        "t": 0.21,
         "offset": 30,
-        "total": 80,
+        "total": 144,
         "done": false
       },
       {
-        "t": 0.67,
+        "t": 0.33,
         "offset": 40,
-        "total": 80,
+        "total": 144,
         "done": false
       },
       {
-        "t": 1.67,
+        "t": 0.43,
+        "offset": 40,
+        "total": 144,
+        "done": false
+      },
+      {
+        "t": 0.53,
         "offset": 50,
-        "total": 80,
+        "total": 144,
         "done": false
       },
       {
-        "t": 1.78,
+        "t": 0.64,
         "offset": 50,
-        "total": 80,
+        "total": 144,
         "done": false
       },
       {
-        "t": 1.9,
+        "t": 0.74,
         "offset": 60,
-        "total": 80,
+        "total": 144,
         "done": false
       },
       {
-        "t": 2.01,
+        "t": 0.84,
         "offset": 60,
-        "total": 80,
+        "total": 144,
         "done": false
       },
       {
-        "t": 2.11,
+        "t": 0.96,
         "offset": 70,
-        "total": 80,
+        "total": 144,
         "done": false
       },
       {
-        "t": 2.23,
+        "t": 1.06,
         "offset": 70,
-        "total": 80,
+        "total": 144,
         "done": false
       },
       {
-        "t": 2.33,
+        "t": 1.18,
         "offset": 80,
-        "total": 80,
+        "total": 144,
+        "done": false
+      },
+      {
+        "t": 2.57,
+        "offset": 110,
+        "total": 144,
+        "done": false
+      },
+      {
+        "t": 2.68,
+        "offset": 120,
+        "total": 144,
+        "done": false
+      },
+      {
+        "t": 2.78,
+        "offset": 120,
+        "total": 144,
+        "done": false
+      },
+      {
+        "t": 2.88,
+        "offset": 120,
+        "total": 144,
+        "done": false
+      },
+      {
+        "t": 2.98,
+        "offset": 130,
+        "total": 144,
+        "done": false
+      },
+      {
+        "t": 3.09,
+        "offset": 130,
+        "total": 144,
+        "done": false
+      },
+      {
+        "t": 3.21,
+        "offset": 140,
+        "total": 144,
+        "done": false
+      },
+      {
+        "t": 3.31,
+        "offset": 140,
+        "total": 144,
+        "done": false
+      },
+      {
+        "t": 3.41,
+        "offset": 144,
+        "total": 144,
         "done": true
       }
     ]
@@ -176,7 +218,7 @@
       "why": "按 offset 续传，已应用的 mig-op_id 不会被重复写入"
     }
   ],
-  "conclusion": "node4 迁到 40/80 个 key 时被杀，重启从断点 offset=40 续传，最终 80 个 key，校验和一致",
+  "conclusion": "node4 迁到 80/144 个 key 时被杀，重启从断点 offset=80 续传，最终 144 个 key，校验和一致",
   "verdict": "PASS",
   "chart": {
     "type": "line",
@@ -187,26 +229,31 @@
       "0.2s",
       "0.3s",
       "0.4s",
+      "0.5s",
       "0.6s",
       "0.7s",
-      "1.7s",
-      "1.8s",
-      "1.9s",
-      "2.0s",
-      "2.1s",
-      "2.2s",
-      "2.3s"
+      "0.8s",
+      "1.0s",
+      "1.1s",
+      "1.2s",
+      "2.6s",
+      "2.7s",
+      "2.8s",
+      "2.9s",
+      "3.0s",
+      "3.1s",
+      "3.2s",
+      "3.3s",
+      "3.4s"
     ],
     "series": [
       {
         "name": "offset",
         "values": [
-          10,
-          20,
-          20,
           30,
           30,
           30,
+          40,
           40,
           50,
           50,
@@ -214,43 +261,59 @@
           60,
           70,
           70,
-          80
+          80,
+          110,
+          120,
+          120,
+          120,
+          130,
+          130,
+          140,
+          140,
+          144
         ]
       },
       {
         "name": "total",
         "values": [
-          80,
-          80,
-          80,
-          80,
-          80,
-          80,
-          80,
-          80,
-          80,
-          80,
-          80,
-          80,
-          80,
-          80
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144,
+          144
         ]
       }
     ]
   },
   "logs": [
-    "[node1 17:01:53] recv op ver=61 key=lb:p7:8 applied",
-    "[node1 17:01:53] recv op ver=62 key=lb:p8:8 applied",
-    "[node1 17:01:53] recv op ver=64 key=lb:p2:9 applied",
-    "[node1 17:01:53] recv op ver=65 key=lb:p3:9 applied",
-    "[node1 17:01:53] recv op ver=67 key=lb:p5:9 applied",
-    "[node1 17:01:53] recv op ver=68 key=lb:p6:9 applied",
-    "[node1 17:01:53] recv op ver=70 key=lb:p8:9 applied",
-    "[node1 17:01:53] catch-up complete",
-    "[node4 17:01:56] WAL replay done: 0 ops, 40 keys",
-    "[node4 17:01:57] node 4 listening on 7004, peers=['1', '2', '3']",
-    "[node4 17:01:57] migration start from offset 40 (resume)",
-    "[node4 17:01:57] migration done: 80/80, checksum_equal=True"
+    "[node1 19:08:44] recv op ver=366 key=lb:p5:8 applied",
+    "[node1 19:08:44] recv op ver=367 key=lb:p7:8 applied",
+    "[node1 19:08:44] recv op ver=368 key=lb:p8:8 applied",
+    "[node1 19:08:44] recv op ver=369 key=lb:p2:9 applied",
+    "[node1 19:08:44] recv op ver=369 key=lb:p3:9 applied",
+    "[node1 19:08:44] recv op ver=370 key=lb:p5:9 applied",
+    "[node1 19:08:44] recv op ver=371 key=lb:p6:9 applied",
+    "[node1 19:08:44] recv op ver=371 key=lb:p8:9 applied",
+    "[node4 19:08:49] WAL replay done: 0 ops, 80 keys",
+    "[node4 19:08:49] node 4 listening on 7104, peers=['1', '2', '3']",
+    "[node4 19:08:49] migration start from offset 80 (resume)",
+    "[node4 19:08:50] migration done: 144/144, checksum_equal=True"
   ],
-  "finished_at": "2026-12-10 17:01:58"
+  "finished_at": "2026-12-11 19:08:51"
 }

@@ -15,12 +15,24 @@ import random
 import sys
 import threading
 import time
+import traceback
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote
 
 LOCK = threading.RLock()
 HTTP_TIMEOUT = 2.0
+
+
+def say(level, msg):
+    """Print one line to stdout so the process log file stays readable."""
+    try:
+        print("[%s] node%s %s" % (level, NODE_ID[0], msg), flush=True)
+    except Exception:
+        pass
+
+
+NODE_ID = [0]
 
 
 def now():
@@ -52,6 +64,7 @@ class Node:
         self.conflict_mode = conflict_mode
         self.ablate_cas_check = False
         self.drop_response_next = False
+        self.drop_response_op_id = None
         self.outbox = []
         self.cv = threading.Condition()
         self.queued = 0
@@ -59,6 +72,7 @@ class Node:
         self.recv_arrivals = []
         self.migration = {"active": False, "done": False, "offset": 0, "total": 0,
                           "resumed_from": 0, "verified": False}
+        self.started_at = time.time()
         self._wal_lock = threading.Lock()
         self._replay_wal()
         threading.Thread(target=self._outbox_worker, daemon=True).start()
@@ -99,6 +113,8 @@ class Node:
                 f.write("%.3f [%s] %s\n" % (entry["ts"], entry["level"], msg))
         except OSError:
             pass
+        if level != "REPL":
+            say(level, msg)
 
     def _ts(self):
         return now() + self.clock_offset
@@ -127,8 +143,19 @@ class Node:
                     value = op["value"]
                 if cell is not None and typ == "set" and not self._newer(op, cell):
                     return False, {"ok": True, "ignored_stale": True, "version": cell["version"]}
-                self.data[key] = {"value": value, "version": int(op["version"]),
-                                  "writer": op.get("writer", self.id), "ts": op.get("ts", self._ts())}
+                if typ == "incr" and cell is not None and not self._newer(op, cell):
+                    # A counter converges on the highest logical version it has seen,
+                    # so replicas that received the same ops in different orders still
+                    # agree on the stored version and writer.
+                    version = cell["version"]
+                    writer = cell["writer"]
+                    ts = cell.get("ts", op.get("ts", self._ts()))
+                else:
+                    version = int(op["version"])
+                    writer = op.get("writer", self.id)
+                    ts = op.get("ts", self._ts())
+                self.data[key] = {"value": value, "version": version,
+                                  "writer": writer, "ts": ts}
                 res = {"ok": True, "version": int(op["version"]), "value": value}
                 if typ == "incr":
                     res["counter"] = value
@@ -158,16 +185,21 @@ class Node:
             return True, result
 
     def local_op(self, key, typ, value=None, delta=None, op_id=None, writer=None):
-        op = {"op_id": op_id or ("%d-%d-%s" % (self.id, int(time.time() * 1000), random.randint(0, 999999))),
-              "key": key, "type": typ, "version": self.lamport + 1, "writer": self.id, "ts": self._ts()}
-        if typ == "incr":
-            op["delta"] = delta
-        else:
-            op["value"] = value
-        applied, res = self._apply_op(op)
-        if applied:
-            self._wal_append(op, {k: v for k, v in res.items() if k != "duplicate"})
-            self.writes_received += 1
+        with LOCK:
+            op = {"op_id": op_id or ("%d-%d-%s" % (self.id, int(time.time() * 1000), random.randint(0, 999999))),
+                  "key": key, "type": typ, "version": self.lamport + 1, "writer": self.id, "ts": self._ts()}
+            if typ == "incr":
+                op["delta"] = delta
+            else:
+                op["value"] = value
+            # Write-ahead logging: the op is on disk before it is visible in
+            # memory and before it is replicated. A crash can therefore never
+            # lose an op that a peer has already seen.
+            self._wal_append(op, {"ok": True})
+            applied, res = self._apply_op(op, replicate=False)
+            if applied:
+                self.writes_received += 1
+                self._enqueue_replication(op)
         return op, res
 
     def _enqueue_replication(self, op):
@@ -220,27 +252,87 @@ class Node:
                     "clock_offset": self.clock_offset, "conflict_mode": self.conflict_mode,
                     "ablate_cas_check": self.ablate_cas_check,
                     "migration": dict(self.migration), "logs": self.logs[-40:],
-                    "arrivals": self.repl_arrivals[-30:], "recv_arrivals": self.recv_arrivals[-60:]}
+                    "arrivals": self.repl_arrivals[-30:], "recv_arrivals": self.recv_arrivals[-60:],
+                    "started_at": round(self.started_at, 3),
+                    "uptime_s": round(time.time() - self.started_at, 3)}
 
-    def checksum(self):
+    def checksum(self, prefix=""):
         h = hashlib.md5()
         with LOCK:
             for k in sorted(self.data):
+                if prefix and not k.startswith(prefix):
+                    continue
                 c = self.data[k]
                 h.update(("%s|%s|%s|%s\n" % (k, c["value"], c["version"], c["writer"])).encode())
         return h.hexdigest()
+
+    def checksum_keys(self, prefix=""):
+        with LOCK:
+            return sum(1 for k in self.data if not prefix or k.startswith(prefix))
+
+    def checksum_report(self, prefix=""):
+        """Digest, key count and total key count in one pass under one lock."""
+        h = hashlib.md5()
+        keys = 0
+        with LOCK:
+            for k in sorted(self.data):
+                if prefix and not k.startswith(prefix):
+                    continue
+                c = self.data[k]
+                h.update(("%s|%s|%s|%s\n" % (k, c["value"], c["version"], c["writer"])).encode())
+                keys += 1
+            total = len(self.data)
+        return {"checksum": h.hexdigest(), "keys": keys, "total_keys": total, "prefix": prefix}
+
+    def _pull_oplog(self, url):
+        """Fetch the ops of a peer that this node does not have yet.
+
+        The oplog grows for as long as the cluster runs, so a single response
+        can no longer hold all of it. The op ids this node already knows are
+        handed to the peer, which answers with the ops that are really
+        missing. Only those travel over the wire.
+        """
+        ops = []
+        try:
+            payload = json.dumps({"skip": sorted(self.applied.keys()),
+                                   "prefix": "", "limit": 5000}).encode()
+            req = urllib.request.Request(url + "/oplog_missing", data=payload,
+                                         method="POST",
+                                         headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as r:
+                page = json.loads(r.read())
+            ops = page.get("ops") or []
+        except Exception:
+            # Fall back to the paged oplog when the peer does not know the
+            # newer endpoint.
+            offset = 0
+            for _ in range(64):
+                try:
+                    with urllib.request.urlopen("%s/oplog?offset=%d&limit=2000" % (url, offset),
+                                                timeout=HTTP_TIMEOUT) as r:
+                        page = json.loads(r.read())
+                except Exception:
+                    break
+                chunk = page.get("ops") or []
+                for op in chunk:
+                    oid = op.get("op_id")
+                    if oid and oid in self.applied:
+                        continue
+                    ops.append(op)
+                if not page.get("has_more") or not chunk:
+                    break
+                offset += len(chunk)
+        return ops
 
     def catch_up(self, attempts=6):
         for _ in range(attempts):
             missing = 0
             for pid, url in self.peers.items():
-                try:
-                    with urllib.request.urlopen(url + "/oplog", timeout=HTTP_TIMEOUT) as r:
-                        ops = json.loads(r.read())["ops"]
-                except Exception:
-                    continue
-                for op in ops:
+                for op in self._pull_oplog(url):
                     if op.get("op_id") and op["op_id"] not in self.applied:
+                        # A recovered op is written to the log as well, so it
+                        # survives the next restart of this node.
+                        self._wal_append(op, {"ok": True})
                         self._apply_op(op, replicate=False)
                         missing += 1
             if missing == 0:
@@ -261,13 +353,23 @@ class Node:
         self.migration["resumed_from"] = offset
         self.migration["offset"] = offset
         self.log("INFO", "migration start from offset %d (resume)" % offset)
+        failures = 0
         while True:
             try:
                 with urllib.request.urlopen(source_url + "/snapshot?offset=%d&limit=10" % offset,
                                             timeout=HTTP_TIMEOUT) as r:
                     snap = json.loads(r.read())
+                failures = 0
             except Exception as e:
-                self.log("ERROR", "snapshot fetch failed: %s" % e)
+                # The source can go away or refuse the connection. Retrying
+                # forever would keep a thread busy for the rest of the run, so
+                # the migration gives up after a few attempts.
+                failures += 1
+                self.log("ERROR", "snapshot fetch failed (%d): %s" % (failures, e))
+                if failures >= 5:
+                    self.migration["active"] = False
+                    self.log("ERROR", "migration aborted after %d failed attempts" % failures)
+                    return
                 time.sleep(1)
                 continue
             total = snap["total"]
@@ -277,9 +379,8 @@ class Node:
                       "value": item["value"], "version": item["version"],
                       "writer": item["writer"], "ts": now(), "via": "snapshot"}
                 if op["op_id"] not in self.applied:
-                    applied, res = self._apply_op(op, replicate=False)
-                    if applied:
-                        self._wal_append(op, res)
+                    self._wal_append(op, {"ok": True})
+                    self._apply_op(op, replicate=False)
             offset += len(snap["keys"])
             self.migration["offset"] = offset
             with open(self.mig_path, "w", encoding="utf-8") as f:
@@ -315,12 +416,34 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         return json.loads(self.rfile.read(length) or b"{}")
 
+    def handle_one_request(self):
+        """Answer every request, even when the handler raises.
+
+        Without this guard a bug in one endpoint closes the connection without
+        a response, and the client only sees "remote end closed connection".
+        The traceback is written to the node log so the cause is visible.
+        """
+        try:
+            BaseHTTPRequestHandler.handle_one_request(self)
+        except Exception:
+            tb = traceback.format_exc()
+            try:
+                self.node.log("ERROR", "handler failed on %s\n%s" % (self.path, tb))
+            except Exception:
+                pass
+            try:
+                self._send({"error": "handler failed", "detail": tb[-800:]}, 500)
+            except Exception:
+                pass
+
     def do_GET(self):
         u = urlparse(self.path)
         q = parse_qs(u.query)
         n = self.node
         if u.path == "/health":
-            self._send({"ok": True, "id": n.id})
+            # The pid travels with the answer, so the caller can tell whether
+            # the node that replies is really the process it just started.
+            self._send({"ok": True, "id": n.id, "pid": os.getpid()})
         elif u.path == "/read":
             key = q.get("key", [""])[0]
             with LOCK:
@@ -329,42 +452,88 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path == "/sum":
             player = q.get("player", ["p7"])[0]
             shards = int(q.get("shards", ["8"])[0])
+            prefix = q.get("prefix", ["lb:"])[0]
             vals, versions = [], {}
             with LOCK:
                 for i in range(shards):
-                    cell = n.data.get("lb:%s:%d" % (player, i))
+                    cell = n.data.get("%s%s:%d" % (prefix, player, i))
                     vals.append(cell["value"] if cell else 0.0)
                     versions[i] = cell["version"] if cell else 0
-            self._send({"player": player, "shards": vals, "sum": sum(vals), "versions": versions})
+            self._send({"player": player, "prefix": prefix, "shards": vals,
+                        "sum": sum(vals), "versions": versions})
         elif u.path == "/admin/status":
             self._send(n.status())
         elif u.path == "/admin/logs":
+            # The response is written outside the lock: a socket write can
+            # block when the peer stops reading, and holding the global lock
+            # across that write would stall every other request.
             with LOCK:
-                self._send({"logs": n.logs[-100:]})
+                logs = list(n.logs[-100:])
+            self._send({"logs": logs})
         elif u.path == "/oplog":
+            # The oplog can be longer than one response, so it is served in
+            # pages. A replica that fell behind pulls every page it needs,
+            # otherwise the ops that scrolled out of the window would be lost
+            # for good.
             with LOCK:
-                self._send({"ops": n.oplog[-5000:]})
+                limit = int(q.get("limit", ["5000"])[0])
+                offset = int(q.get("offset", ["0"])[0])
+                total = len(n.oplog)
+                ops = n.oplog[offset:offset + limit]
+            self._send({"ops": ops, "total": total, "offset": offset,
+                        "limit": limit, "has_more": offset + len(ops) < total})
+        elif u.path == "/oplog_ids":
+            # Only the op ids of one key range. A peer that has to be caught
+            # up asks for this instead of the whole oplog, which would take
+            # far too long once the cluster has been running for a while.
+            pref = q.get("prefix", [""])[0]
+            with LOCK:
+                ids = [op.get("op_id") for op in n.oplog
+                       if op.get("op_id") and
+                       (not pref or str(op.get("key", "")).startswith(pref))]
+            self._send({"op_ids": ids, "count": len(ids), "prefix": pref})
         elif u.path == "/admin/checksum":
-            self._send({"checksum": n.checksum(), "keys": len(n.data)})
+            prefix = q.get("prefix", [""])[0]
+            # The digest and the key count are taken in one pass under one
+            # lock, so a busy node does not have to be locked twice.
+            self._send(n.checksum_report(prefix))
         elif u.path == "/snapshot":
+            # The snapshot is built under the lock but written outside of it,
+            # otherwise the response could block while the whole node waits.
             with LOCK:
                 keys = sorted(n.data)
                 offset = int(q.get("offset", ["0"])[0])
                 limit = int(q.get("limit", ["10"])[0])
                 chunk = [{"key": k, "value": n.data[k]["value"], "version": n.data[k]["version"],
                           "writer": n.data[k]["writer"]} for k in keys[offset:offset + limit]]
-                self._send({"total": len(keys), "offset": offset, "keys": chunk,
-                            "checksum": n.checksum()})
+                payload = {"total": len(keys), "offset": offset, "keys": chunk}
+            payload["checksum"] = n.checksum()
+            self._send(payload)
         else:
             self._send({"error": "not found"}, 404)
 
     def do_POST(self):
         u = urlparse(self.path)
+        q = parse_qs(u.query)
         n = self.node
         try:
             body = self._body()
         except Exception:
             self._send({"ok": False, "error": "bad json"}, 400)
+            return
+        if u.path == "/oplog_missing":
+            # The caller sends the op ids it already knows. The peer answers
+            # with the ops that are missing, so the transfer stays small even
+            # when the cluster has been running for a long time.
+            skip = set(body.get("skip") or [])
+            pref = body.get("prefix") or ""
+            limit = int(body.get("limit") or 5000)
+            with LOCK:
+                missing = [op for op in n.oplog
+                           if op.get("op_id") and op["op_id"] not in skip
+                           and (not pref or str(op.get("key", "")).startswith(pref))]
+            self._send({"ops": missing[:limit], "count": len(missing),
+                        "prefix": pref, "truncated": len(missing) > limit})
             return
         if u.path == "/write":
             key = body["key"]
@@ -376,16 +545,25 @@ class Handler(BaseHTTPRequestHandler):
             op, res = n.local_op(key, typ, value=body.get("value"),
                                  delta=body.get("delta", 1), op_id=op_id)
             res = dict(res, op_id=op["op_id"], acked_nodes=[n.id])
-            if n.drop_response_next:
+            # The dropped response can be bound to one op_id, so the
+            # background traffic of the running leaderboard cannot consume
+            # the one-shot fault before the scenario's own write arrives.
+            drop_target = n.drop_response_op_id
+            hit = (n.drop_response_next and
+                   (not drop_target or drop_target == op_id))
+            if hit:
                 n.drop_response_next = False
-                n.log("FAULT", "disk fsync ok, response dropped (lost ack simulation)")
+                n.drop_response_op_id = None
+                n.log("FAULT", "disk fsync ok, response dropped (lost ack simulation) op_id=%s" % op_id)
                 self.close_connection = True
                 return
             self._send(res)
         elif u.path == "/replicate":
+            # The incoming op is persisted before it is applied, so a replica
+            # that dies right after receiving it still replays it on restart.
+            if body.get("op_id") not in n.applied:
+                n._wal_append(body, {"ok": True})
             applied, res = n._apply_op(body, replicate=False)
-            if applied:
-                n._wal_append(body, {k: v for k, v in res.items() if k != "duplicate"})
             with LOCK:
                 n.recv_arrivals.append({"op_version": body.get("version"),
                                         "op_id": body.get("op_id"), "key": body.get("key"),
@@ -399,6 +577,8 @@ class Handler(BaseHTTPRequestHandler):
                 body.get("version"), body.get("key"), reason))
             self._send({"applied": applied, "result": res})
         elif u.path == "/replicate_sync":
+            if body.get("op_id") not in n.applied:
+                n._wal_append(body, {"ok": True})
             applied, res = n._apply_op(body, replicate=False)
             self._send({"ok": True, "applied": applied})
         elif u.path == "/safe_write":
@@ -423,32 +603,51 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 cell = n.data.get(key)
                 observed = cell["version"] if cell else 0
+            # The read-modify-write window: the version is read here and only
+            # checked after the sleep, which is exactly the race the scenario
+            # wants to demonstrate.
             time.sleep(random.uniform(0.05, 0.15))
             with LOCK:
-                if op_id and op_id in n.applied:
-                    self._send(dict(n.applied[op_id], duplicate=True))
-                    return
                 cur = n.data.get(key)
                 cur_ver = cur["version"] if cur else 0
-                if not n.ablate_cas_check and cur_ver != expected:
+                dup_result = dict(n.applied[op_id], duplicate=True) if (op_id and op_id in n.applied) else None
+                conflict = (not n.ablate_cas_check and cur_ver != expected)
+                if conflict:
                     n.cas_conflicts += 1
-                    self._send({"ok": False, "conflict": True, "observed_version": cur_ver,
-                                "seen_before_sleep": observed})
-                    return
-                n.lamport += 1
-                op = {"op_id": op_id or ("cas-%d-%d" % (n.id, int(time.time() * 1000))),
-                      "key": key, "type": "cas", "expected": expected, "value": new_value,
-                      "version": n.lamport, "writer": n.id, "ts": n._ts()}
-                n.data[key] = {"value": new_value, "version": n.lamport, "writer": n.id, "ts": n._ts()}
-                if op["op_id"]:
-                    n.applied[op["op_id"]] = {"ok": True, "version": n.lamport}
-                n._wal_append(op, {"ok": True, "version": n.lamport})
-                n.oplog.append({"op_id": "casrep-" + op["op_id"], "key": key, "type": "set",
-                                "value": new_value, "version": n.lamport, "writer": n.id,
-                                "ts": n._ts(), "via": "cas"})
-                self._send({"ok": True, "version": n.lamport, "observed_version": observed,
+                cas_op = None
+                cas_version = None
+                if dup_result is None and not conflict:
+                    n.lamport += 1
+                    cas_version = n.lamport
+                    cas_op = {"op_id": op_id or ("cas-%d-%d" % (n.id, int(time.time() * 1000))),
+                              "key": key, "type": "cas", "expected": expected, "value": new_value,
+                              "version": cas_version, "writer": n.id, "ts": n._ts()}
+            # The answer is written outside the lock so that a slow reader can
+            # never block the whole node.
+            if dup_result is not None:
+                self._send(dup_result)
+                return
+            if conflict:
+                self._send({"ok": False, "conflict": True, "observed_version": cur_ver,
+                            "seen_before_sleep": observed})
+                return
+            if cas_op is not None:
+                # The write-ahead record goes to disk before the new value
+                # becomes visible, so a crash cannot leave a value that no
+                # log entry explains.
+                n._wal_append(cas_op, {"ok": True, "version": cas_version})
+                with LOCK:
+                    n.data[key] = {"value": new_value, "version": cas_version,
+                                    "writer": n.id, "ts": n._ts()}
+                    if cas_op["op_id"]:
+                        n.applied[cas_op["op_id"]] = {"ok": True, "version": cas_version}
+                    rep = {"op_id": "casrep-" + cas_op["op_id"], "key": key, "type": "set",
+                           "value": new_value, "version": cas_version, "writer": n.id,
+                           "ts": n._ts(), "via": "cas"}
+                    n.oplog.append(rep)
+                self._send({"ok": True, "version": cas_version, "observed_version": observed,
                             "ablate": n.ablate_cas_check})
-                n._enqueue_replication(n.oplog[-1])
+                n._enqueue_replication(rep)
         elif u.path == "/admin/fault":
             if "faults" in body:
                 n.faults.update({str(k): v for k, v in body["faults"].items()})
@@ -462,6 +661,7 @@ class Handler(BaseHTTPRequestHandler):
                 n.ablate_cas_check = bool(body["ablate_cas_check"])
             if "drop_response_next" in body:
                 n.drop_response_next = bool(body["drop_response_next"])
+                n.drop_response_op_id = body.get("drop_response_op_id")
             self._send({"ok": True, "faults": n.faults, "clock_offset": n.clock_offset,
                         "conflict_mode": n.conflict_mode, "ablate": n.ablate_cas_check})
         elif u.path == "/admin/clear":
@@ -482,21 +682,29 @@ class Handler(BaseHTTPRequestHandler):
             n.catch_up()
             self._send({"ok": True, "checksum": n.checksum()})
         elif u.path == "/admin/resend":
+            pref = q.get("prefix", [""])[0]
             pushed = 0
             for pid, url in n.peers.items():
+                # Ask the peer only for the op ids of the range we are about
+                # to resend. Pulling its whole oplog would be far too slow on
+                # a cluster that has been running for a while.
+                peer_ops = set()
                 try:
-                    with urllib.request.urlopen(url + "/oplog", timeout=HTTP_TIMEOUT) as r:
-                        peer_ops = {o.get("op_id") for o in json.loads(r.read())["ops"]}
+                    with urllib.request.urlopen(url + "/oplog_ids?prefix=%s" % pref,
+                                                timeout=HTTP_TIMEOUT) as r:
+                        peer_ops = set(json.loads(r.read()).get("op_ids") or [])
                 except Exception:
                     continue
                 for op in n.oplog:
+                    if pref and not str(op.get("key", "")).startswith(pref):
+                        continue
                     if op.get("op_id") and op["op_id"] not in peer_ops:
                         with n.cv:
                             n.outbox.append({"target": pid, "url": url, "op": op})
                             n.cv.notify()
                         pushed += 1
-            n.log("INFO", "resend %d ops (respecting current fault rules)" % pushed)
-            self._send({"ok": True, "pushed": pushed})
+            n.log("INFO", "resend %d ops prefix=%s (respecting current fault rules)" % (pushed, pref or "all"))
+            self._send({"ok": True, "pushed": pushed, "prefix": pref})
         elif u.path == "/admin/migrate":
             source = body["source"]
             threading.Thread(target=n.start_migration, args=(source,), daemon=True).start()
@@ -514,6 +722,17 @@ def main():
     ap.add_argument("--conflict-mode", default="logical")
     ap.add_argument("--join-from", default="")
     args = ap.parse_args()
+    NODE_ID[0] = args.id
+    # A hard crash (segfault or abort inside a native library) leaves no
+    # traceback, so the fault handler writes the report into the data
+    # directory where it can still be inspected afterwards.
+    try:
+        import faulthandler
+        os.makedirs(args.data, exist_ok=True)
+        fh = open(os.path.join(args.data, "crash.log"), "a", encoding="utf-8")
+        faulthandler.enable(fh, all_threads=True)
+    except Exception:
+        pass
     peers = {}
     for item in args.peers.split(","):
         if not item:
@@ -535,6 +754,9 @@ def main():
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    except Exception:
+        traceback.print_exc()
+        raise
 
 
 if __name__ == "__main__":

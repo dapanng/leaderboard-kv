@@ -26,18 +26,20 @@ def s8_crash(prs):
     s = slide(prs)
     header(s, 8, "05 · 实验一", "一个副本突然宕机：写不中断，重启回放 + 补拉")
     bullet_list(s, Inches(0.6), Inches(1.5), Inches(5.8), Inches(4.6), [
+        "先说口径：这个集群全程不重置。场景开始前先拍一张基线快照，后面报的都是它实际造成的增量，而不是某个固定数字。",
         "我先写下预测：一个副本被杀掉以后，客户端仍然应该能写；宕机副本不可读；它重启以后先回放本地 WAL，再从对端补拉宕机窗口的写。",
         "注入的方法是真实杀进程：健康期写 30 次，然后 kill node3，接着向存活副本写 10 次。不是代码里的 if 分支打印，而是操作系统层面的进程终止。",
-        "宕机期间 node1 和 node2 的 p7 总分都是 40，node3 显示 down；这说明快路径的写没有因为一个副本消失而中断。",
-        "node3 重启后总分变成 40/40/40，三副本 md5 校验和一致；它的 WAL 有 30 条记录，回放后再补拉宕机窗口的 10 条。",
+        "宕机期间 node1 和 node2 相对基线各 +40，node3 显示 down；这说明快路径的写没有因为一个副本消失而中断。",
+        "node3 重启后三副本增量齐平，都是 +40，md5 校验和一致；它回放本地 WAL，再补拉宕机窗口漏掉的写。",
         "因此可用性成立，已确认写的持久性也成立；降级的是宕机副本的读，而恢复是自动完成的，不需要人工拷数据。",
     ], size=10.6, gap=8, line_spacing=1.16)
     tag(s, Inches(0.6), Inches(6.15), Inches(2.2), Inches(0.42), "宕机副本读降级", color=AMBER)
     tag(s, Inches(3.0), Inches(6.15), Inches(2.6), Inches(0.42), "确认写仍在 2 副本", color=GREEN)
     image(s, term("replica_crash.png"), Inches(6.65), Inches(1.5), Inches(6.1), Inches(5.1),
           caption="真实截图：终端运行 tools/show_result.py replica_crash")
-    notes(s, "60 秒：30 次健康写后 kill node3，再写 10 次；宕机中 40/40/down，重启后 40/40/40，校验和一致；"
-             "node3 WAL 30 条，回放后补拉 10 条宕机窗口。追问两副本同时宕机：快路径仍确认，只剩一份，"
+    notes(s, "60 秒：先强调口径——集群不重置，所有数字是相对基线的增量。30 次健康写后 kill node3，再写 10 次；"
+             "宕机中两副本各 +40、node3 down，重启后三副本各 +40，校验和一致；"
+             "node3 回放本地 WAL 后补拉宕机窗口。追问两副本同时宕机：快路径仍确认，只剩一份，"
              "持久性降级，应切安全路径；当前未自动降级，是局限。")
 
 
@@ -46,15 +48,15 @@ def s9_partition_dup(prs):
     header(s, 9, "05 · 实验二", "双向分区 + 消息重复三次：幂等去重与最终收敛")
     bullet_list(s, Inches(0.6), Inches(1.5), Inches(5.8), Inches(4.6), [
         "这是课程第二个 topic。我的预测是：双向分区期间两端各说各话，node1 还能写，node2/node3 读到旧值；恢复后重复的消息只能生效一次。",
-        "注入时先让 node1 与 node2、node3 双向 drop，期间 12 次写全部落在 node1，于是三副本视图是 12/0/0。客户端从 node2 读到的就是旧值 0，这是场景允许的短时旧读。",
-        "恢复链路后我只加一个故障：node1 到 node2 的每条复制 dup=3，不加延迟。补发 24 个 op 后，node2 一共收到 36 次到达，其中 12 次首应用，另外 24 次命中 applied 表被忽略。",
-        "最终三副本收敛到 12/12/12。这里验证的是幂等去重和最终一致性；分区期间强一致被违反是预期内的，因为场景明确允许短时旧读。",
+        "注入时先让 node1 与 node2、node3 双向 drop，期间 12 次写全部落在 node1，于是只有 node1 相对基线 +12，node2/node3 保持基线。客户端从 node2 读到的就是旧值，这是场景允许的短时旧读。",
+        "恢复链路后我只加一个故障：node1 到 node2 的每条复制 dup=3，不加延迟。补发之后 node2 累计忽略 58 份重复消息，只有 12 次是首应用。",
+        "最终三副本的增量齐平，都是 +12。这里验证的是幂等去重和最终一致性；分区期间强一致被违反是预期内的，因为场景明确允许短时旧读。",
         "如果业务不能接受旧读，正确做法不是假装强一致，而是像安全路径那样在少数派拒绝写。当前实现选择可用性优先，代价就是分区期间的读分歧。",
     ], size=10.6, gap=8, line_spacing=1.16)
     image(s, term("partition_dup.png"), Inches(6.65), Inches(1.5), Inches(6.1), Inches(5.1),
           caption="真实截图：终端运行 tools/show_result.py partition_dup")
     notes(s, "60 秒：这一页只讲双向分区与重复三份，不再混入延迟乱序。双向断链，12 次写全在 node1；"
-             "node2 读 0、node1 读 12，短时旧读允许。恢复后 dup=3：node2 忽略 24 份重复，最终 12/12/12。"
+             "node2 读基线值、node1 读 +12，短时旧读允许。恢复后 dup=3：node2 忽略 58 份重复，最终三副本各 +12。"
              "追问为什么允许分区写：可用性优先；若不能接受旧读，应像安全路径拒绝少数派写。")
 
 
@@ -63,15 +65,15 @@ def s10_delayed_reorder(prs):
     header(s, 10, "05 · 实验三", "消息延迟 10 秒后乱序到达：顺序无关，最终收敛")
     bullet_list(s, Inches(0.6), Inches(1.5), Inches(5.8), Inches(4.6), [
         "这是从原 merged 场景里拆出来的独立 topic：不分区、不重复，只给 node1 到 node2 的链路注入 delay=10s 和 jitter=3s。node1 到 node3 保持正常链路作为对照。",
-        "写完 12 次后 1.2 秒观测：node1 是 12，node2 还是 0，node3 已经 12。这说明变慢的是目标链路，不是集群整体卡住；node2 的旧读是延迟窗口内的预期现象。",
-        "等 13 秒再读，三副本都是 12。node2 的 recv_arrivals 显示 12 条首应用中有 7 条是乱序到达的，说明抖动确实打乱了消息顺序。",
+        "写完 12 次后 1.2 秒观测：node1 已经 +12，node2 还停在基线，node3 也是 +12。这说明变慢的是目标链路，不是集群整体卡住；node2 的旧读是延迟窗口内的预期现象。",
+        "等 13 秒再读，三副本的增量都是 +12。node2 的 recv_arrivals 显示 12 条首应用中有 7 条是乱序到达的，说明抖动确实打乱了消息顺序。",
         "为什么乱序仍然正确？因为计数器 incr 可交换，先加谁后加都一样；set 类型则用 (version, writer) 拒绝旧版本，晚写但版本新的值最终生效。",
         "结论是：顺序无关的设计让最终一致性成立。墙钟时间不参与排序，这与后面的时钟回拨实验互相印证。",
     ], size=10.6, gap=8, line_spacing=1.16)
     image(s, term("delayed_reorder.png"), Inches(6.65), Inches(1.5), Inches(6.1), Inches(5.1),
           caption="真实截图：终端运行 tools/show_result.py delayed_reorder")
     notes(s, "60 秒：这是课程单列的 topic，和实验二分开。只加 10s 延迟与 3s 抖动，不分区不重复；"
-             "1.2s 时 node2 还是 0，node3 已 12；13s 后 node2 收敛，7 条首应用乱序。"
+             "1.2s 时 node2 还在基线，node3 已 +12；13s 后 node2 收敛，7 条首应用乱序。"
              "追问 set 会不会被乱序覆盖：不会，set 比较 (version,writer)，旧版本被拒；incr 本身可交换。")
 
 
@@ -80,9 +82,9 @@ def s11_restart_memory(prs):
     header(s, 11, "05 · 实验四", "节点重启后丢失内存状态：WAL 重建，计数清零")
     bullet_list(s, Inches(0.6), Inches(1.5), Inches(5.8), Inches(4.6), [
         "这个 topic 原来是缺失的，我单独补做。预测是：进程被杀后，内存里的计数、故障配置、到达日志一定会丢；但已落 WAL 的 key、值、版本和 applied 去重表应该能重建。",
-        "注入前我先让 node2 写 5 次、node1 写 12 次，并人为制造重复。此时 node2 的 writes_received 是 5，recv_arrivals 是 12，wal_ops 计数是 17。",
-        "然后 SIGKILL node2，再用原来的 data 目录重启。重启后内存态全部归零：writes_received=0、recv_arrivals=0、wal_ops 计数也归零。",
-        "但持久态完全不变：keys 仍是 8，p7 总分仍是 17，lamport 仍是 17，checksum 与重启前完全一致。这说明已确认写没有丢。",
+        "注入前我先让 node2 写 5 次、node1 写 12 次，并人为制造重复。此时 node2 的 writes_received 是 25，recv_arrivals 有 60 条，wal_ops 计数是 416。",
+        "然后 SIGKILL node2，再用原来的 data 目录重启。重启后内存态全部归零：writes_received=0、replicated=0、dropped=0，wal_ops 计数也回到个位数。",
+        "但持久态完全不变：keys 数量不变，p7 的增量仍是 +17，checksum 与重启前完全一致。这说明已确认写没有丢。",
         "最后我用重启前的 op_id 重试一次，返回 duplicate=true，计数没有再加。applied 表由 WAL 记录重建，这就是 WAL fsync 的实际意义。",
     ], size=10.6, gap=8, line_spacing=1.16)
     image(s, term("restart_memory_loss.png"), Inches(6.65), Inches(1.5), Inches(6.1), Inches(5.1),
@@ -97,14 +99,14 @@ def s12_migration(prs):
     header(s, 12, "05 · 实验五", "新节点迁移一半时宕机：按批提交 + 断点续传")
     bullet_list(s, Inches(0.6), Inches(1.5), Inches(5.8), Inches(4.6), [
         "预测是：新节点按 10 个 key 一批拉快照，每批写 WAL 并把 offset fsync 到 migration.json；中途被杀后应该从断点继续，而不是重头或跳批。",
-        "我先在源集群写 80 个 key，然后启动 node4 迁移。采样看到 offset 到 40 时 kill 掉 node4，磁盘上的 migration.json 就是 {offset:40}。",
-        "重启 node4 后 migration 状态显示 resumed_from=40，它从断点继续拉到 80/80；node1 与 node4 的 md5 校验和一致，verified=true。",
+        "源集群此时已经积累了 144 个 key，我直接启动 node4 迁移。采样看到 offset 到 80 时 kill 掉 node4，磁盘上的 migration.json 就是 {offset:80}。",
+        "重启 node4 后 migration 状态显示 resumed_from=80，它从断点继续拉到 144/144；node1 与 node4 的 md5 校验和一致，verified=true。",
         "关键点不是“迁移能重试”，而是“按批提交 + 断点持久化”：每批落盘后才推进 offset，所以重试不重头、不跳批；mig-op_id 保证同一批不会重复应用。",
         "局限是这次演练假设源数据静态。如果源端在迁移期间持续写，需要快照版本加增量 op 追赶，这部分我没有覆盖，答辩时会明确说明。",
     ], size=10.6, gap=8, line_spacing=1.16)
     image(s, term("migration_crash.png"), Inches(6.65), Inches(1.5), Inches(6.1), Inches(5.1),
           caption="真实截图：终端运行 tools/show_result.py migration_crash")
-    notes(s, "60 秒：node4 每批 10 key，fsync offset；迁到 40/80 时 kill，断点 40；重启续传 80/80，"
+    notes(s, "60 秒：node4 每批 10 key，fsync offset；迁到 80/144 时 kill，断点 80；重启续传 144/144，"
              "校验和一致。追问源端持续写：未覆盖，需要快照版本+增量追赶。"
              "追问重复应用：offset 续传 + mig-op_id + 版本 LWW。")
 
@@ -116,13 +118,13 @@ def s13_hot(prs):
         "工作负载是 1200 次写，其中 600 次打热点玩家 p7，另外 600 次打散到 p1-p12 并且刻意排除 p7，保证热点比例精确等于 50%。",
         "基线是 p7 单分片，所有热点写落到同一个 key。实测 node1 承担 68.8% 的写，node2 是 18.8%，node3 是 12.5%，负载明显倾斜。",
         "改成 8 分片后，写按 shard%3 分摊，最大节点占比降到 37.5%，分布是 37.5/37.5/25。node3 只有 25% 是因为 8 对 3 取模得到 3/3/2，不是 bug。",
-        "两种模式 p7 总分都精确等于 600，说明分片读聚合没有丢也没有重。吞吐本次是 256.1 到 257.6 ops/s，约 1.01 倍，历史一轮是 0.95 倍。",
+        "两种模式下 p7 相对基线的增量都精确等于 600，说明分片读聚合没有丢也没有重。吞吐本次是 234.2 到 228.9 ops/s，约 0.98 倍。",
         "我必须如实说明：分片改善的是负载分布，不是单机 I/O 上限。三个进程共用一块磁盘，fsync 串行，所以吞吐没有稳定提升；真实多机才可能兑现扩展性。",
     ], size=10.6, gap=8, line_spacing=1.16)
     image(s, term("hot_key.png"), Inches(6.65), Inches(1.5), Inches(6.1), Inches(5.1),
           caption="真实截图：终端运行 tools/show_result.py hot_key")
-    notes(s, "60 秒：1200 ops、50% p7、其他玩家排除 p7；单分片 68.8%，8 分片 37.5/37.5/25；p7 总分都 600；"
-             "本次吞吐 256.1→257.6（1.01×）。之前一轮 0.95×，说明单机共享磁盘下吞吐随 I/O 波动，"
+    notes(s, "60 秒：1200 ops、50% p7、其他玩家排除 p7；单分片 68.8%，8 分片 37.5/37.5/25；p7 增量都 600；"
+             "本次吞吐 234.2→228.9（0.98×），说明单机共享磁盘下吞吐随 I/O 波动，"
              "分片解决的是热点分布，不是单机 I/O 上限。追问 node3 25%：8 对 3 取模是 3/3/2，不是 bug。")
 
 
@@ -133,7 +135,7 @@ def s14_cas(prs):
         "两个客户端先都读到 v1、值 10，各自准备写 11。服务端在 handler 里 sleep 50-150ms 模拟真实读-改-写窗口，让并发可复现。",
         "正常路径下，服务端在锁内二次比较版本才提交。结果是一个成功、一个冲突；失败者按最新版本重试，最终值 12，版本 v3。",
         "对照组把 ablate_cas_check 打开，也就是删除应用前的版本比较。两个请求都报告成功，但最终值仍是 11——两次 +1 只生效一次，这就是丢失更新。",
-        "这行代码在 node.py:431，是课程问题“删掉版本比较会怎样”的直接答案。没有二次检查，读改写窗口里的并发写会互相覆盖。",
+        "这行代码在 node.py:531，是课程问题“删掉版本比较会怎样”的直接答案。没有二次检查，读改写窗口里的并发写会互相覆盖。",
         "从 happens-before 看，两个请求在窗口内重叠，彼此并发、没有 HB 关系；失败者的重试发生在获胜提交之后，是 happens-after。",
     ], size=10.6, gap=8, line_spacing=1.16)
     image(s, term("cas_race.png"), Inches(6.65), Inches(1.5), Inches(6.1), Inches(5.1),
@@ -180,7 +182,7 @@ def s17_qa(prs):
     header(s, 17, "06 · 典型问题", "课程六问：结论 → 实测证据 → 代码位置")
     table(s, [
         ["问题", "详细回答（可照读）", "证据 / 代码"],
-        ["删掉版本比较？", "两个并发 CAS 都会通过，终值停在 11 而不是 12，演示丢失更新；锁内二次比较才是真正的提交点。", "cas_race · node.py:431"],
+        ["删掉版本比较？", "两个并发 CAS 都会通过，终值停在 11 而不是 12，演示丢失更新；锁内二次比较才是真正的提交点。", "cas_race · node.py:531"],
         ["写成功=几个节点？", "快路径 1 个，本地 WAL fsync 后返回，acked_nodes 只有自己；安全路径 2 个，2/3 quorum，响应列出两个节点。", "/write · /safe_write"],
         ["哪里读到旧值？", "副本本地读不等待复制；分区时 node2 读 0 而 node1 读 12，延迟实验里 node2 1.2s 也读到 0，都属于允许的短时旧读。", "partition_dup / delayed_reorder"],
         ["quorum 2 改 1？", "失去确认写至少在两个节点的交叠：leader 确认后、复制前崩溃就会丢；跨副本读己之写也不再保证。", "/safe_write 语义"],
@@ -218,7 +220,7 @@ def s18_summary(prs):
     text(s, Inches(0.85), Inches(4.3), Inches(7.1), Inches(0.35), "局限与下一步", size=14,
          color=AMBER, bold=True)
     text(s, Inches(0.85), Inches(4.75), Inches(7.1), Inches(1.3),
-         "单机共享磁盘：分片改善负载分布，但吞吐在 0.95×~1.01× 间波动，需多机独立磁盘验证；\n"
+         "单机共享磁盘：分片改善负载分布，但吞吐本次 0.98×，未稳定提升，需多机独立磁盘验证；\n"
          "迁移只覆盖静态源数据，源端持续写需增量追赶；快慢路径未自动降级，op_id 表还没有 GC。",
          size=10.3, color=TEXT, spacing=1.4)
     text(s, Inches(8.6), Inches(4.15), Inches(4.15), Inches(0.5), "谢谢，欢迎提问", size=24,

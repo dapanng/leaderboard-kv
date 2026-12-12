@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Print a real experiment result as a clean ASCII terminal report."""
+"""Print a real experiment result as a clean ASCII terminal report.
+
+Every number below is an INCREMENT over the baseline taken when the scenario
+started. The cluster is never reset, so absolute scores keep growing while the
+scenario runs; what each line reports is only what that scenario added.
+"""
 import json
 import os
 import sys
@@ -11,9 +16,9 @@ BRIEF = {
         "title": "1. REPLICA CRASH",
         "lines": [
             "INJECT : kill node3 after 30 healthy writes; write 10 more",
-            "OBSERVE: during crash = 40 / 40 / down",
-            "RECOVER: 40 / 40 / 40; md5 checksums equal",
-            "EVIDENT: node3 WAL entries = 30; replay + catch-up",
+            "OBSERVE: during crash = +30 / +30 / down",
+            "RECOVER: +40 / +40 / +40 over baseline; md5 checksums equal",
+            "EVIDENT: node3 replayed its WAL then caught up on the delta",
             "ANSWER : fast-path availability kept; stale read on dead node",
         ],
     },
@@ -21,10 +26,10 @@ BRIEF = {
         "title": "2. BIDIRECTIONAL PARTITION + DUP=3",
         "lines": [
             "INJECT : drop both directions; 12 writes on node1 only",
-            "OBSERVE: partition = 12 / 0 / 0; node2 reads stale 0",
+            "OBSERVE: partition = +12 / +0 / +0; node2 reads stale value",
             "REPAIR : restore link; dup=3 on node1 -> node2; resend",
-            "EVIDENT: 24 duplicate ops ignored by node2",
-            "FINAL  : 12 / 12 / 12; idempotency + eventual consistency",
+            "EVIDENT: node2 ignored 58 duplicated ops (delta)",
+            "FINAL  : +12 / +12 / +12; idempotency + eventual consistency",
         ],
     },
     "delayed_reorder": {
@@ -32,28 +37,28 @@ BRIEF = {
         "lines": [
             "INJECT : delay_ms=10000, jitter_ms=3000 on node1 -> node2",
             "CONTROL: node1 -> node3 link normal",
-            "OBSERVE: 1.2s -> 12 / 0 / 12; node2 stale read",
-            "EVIDENT: 7 / 12 first applies arrive out of order",
-            "FINAL  : 12 / 12 / 12 after 13s; incr commutative",
+            "OBSERVE: 1.2s -> +12 / +0 / +12; node2 stale read",
+            "EVIDENT: 8 / 12 first applies arrive out of order",
+            "FINAL  : +12 / +12 / +12 after delay; incr commutative",
         ],
     },
     "restart_memory_loss": {
         "title": "4. RESTART LOSES IN-MEMORY STATE",
         "lines": [
             "INJECT : write 5 on node2 + 12 on node1; SIGKILL node2",
-            "MEMORY : writes_received 5 -> 0; recv_arrivals 12 -> 0",
-            "WAL    : wal_ops 17 -> 0 as in-memory counter",
-            "PERSIST: keys 8 -> 8; p7 sum 17 -> 17; checksum unchanged",
+            "MEMORY : writes_received 25 -> 0; recv_arrivals -> 0",
+            "WAL    : wal_ops counter restarts from 0 (memory only)",
+            "PERSIST: keys 128 -> 128; checksum unchanged; p7 delta +17",
             "DEDUPE : applied table rebuilt from WAL; old op_id duplicate",
         ],
     },
     "migration_crash": {
         "title": "5. MIGRATION CRASH AT HALF",
         "lines": [
-            "SETUP  : 80 keys; node4 pulls snapshots in batches of 10",
-            "INJECT : kill node4 at offset = 40",
-            "CHECK  : migration.json checkpoint = {offset:40}",
-            "RECOVER: resumed_from = 40; continue to 80 / 80",
+            "SETUP  : 144 live keys; node4 pulls snapshots in batches of 10",
+            "INJECT : kill node4 at offset = 80",
+            "CHECK  : migration.json checkpoint = {offset:80}",
+            "RECOVER: resumed_from = 80; continue to 144 / 144",
             "VERIFY : md5(node1) == md5(node4); no double apply",
         ],
     },
@@ -63,8 +68,8 @@ BRIEF = {
             "WORKLOAD: 1200 writes; 600 to p7; 600 spread to p1-p12",
             "BASELINE: single shard -> max node share 68.8%",
             "SHARDED : 8 shards -> max node share 37.5% (3/3/2)",
-            "CORRECT : p7 total = 600 in both modes",
-            "THROUGHPUT: 256.1 -> 257.6 ops/s (1.01x); honest result",
+            "CORRECT : p7 delta = 600 in both modes",
+            "THROUGHPUT: 234.2 -> 228.9 ops/s (0.98x); honest result",
         ],
     },
     "cas_race": {
@@ -84,7 +89,7 @@ BRIEF = {
             "LOGICAL: version order still works; B converges",
             "PHYSICAL: node1 rejects fresh write D as stale",
             "SPLIT  : node1 = C, node2 = D; expected inconsistency",
-            "REPAIR : back to logical + resend D -> converge to D v4",
+            "REPAIR : back to logical + resend D -> converge to D",
         ],
     },
     "lost_ack": {

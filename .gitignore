@@ -2,6 +2,8 @@ __pycache__/
 *.pyc
 data/
 logs/
+data_standalone/
+logs_standalone/
 slides/preview/
 
 # GitHub 100MB 单文件限制：大体积视频与内嵌视频的详细版 PPT 保留在本地，不上传
