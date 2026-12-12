@@ -26,6 +26,22 @@ import scenarios  # noqa: E402
 
 M = Manager()
 
+# The web page shows which experiment is currently running and what it last
+# concluded, so a recording can follow the live leaderboard and the verdict.
+LIVE = {"name": None, "title": None, "state": "idle", "verdict": None,
+        "conclusion": None, "started": None}
+TITLES = {
+    "replica_crash": "实验一：副本突然宕机",
+    "partition_dup": "实验二：双向分区 + 消息重复",
+    "delayed_reorder": "实验三：延迟乱序",
+    "restart_memory_loss": "实验四：重启丢失内存态",
+    "migration_crash": "实验五：迁移中断续传",
+    "hot_key": "实验六：热点 key 分片",
+    "cas_race": "实验七：并发 CAS",
+    "clock_rollback": "实验八：时钟回拨",
+    "lost_ack": "实验九：响应丢失",
+}
+
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
@@ -61,6 +77,7 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path == "/api/status":
             st = M.cluster_status()
             st["ambient_running"] = M.ambient_running()
+            st["live"] = dict(LIVE)
             self._send(st)
         elif u.path == "/api/logs":
             rows = []
@@ -154,10 +171,14 @@ class Handler(BaseHTTPRequestHandler):
             if not fn:
                 self._send({"error": "unknown scenario"}, 404)
                 return
+            LIVE.update({"name": name, "title": TITLES.get(name, name),
+                         "state": "running", "verdict": None,
+                         "conclusion": None, "started": time.time()})
             try:
                 res = fn(M)
             except Exception as e:
                 import traceback
+                LIVE.update({"state": "error", "verdict": "ERROR", "conclusion": str(e)[:200]})
                 self._send({"error": type(e).__name__, "detail": str(e)[:300],
                             "traceback": traceback.format_exc()[-4000:],
                             "last_spawn": M.last_spawn}, 500)
@@ -165,6 +186,8 @@ class Handler(BaseHTTPRequestHandler):
             path = os.path.join(ROOT, "results", name + ".json")
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(res, f, ensure_ascii=False, indent=2)
+            LIVE.update({"state": "done", "verdict": res.get("verdict"),
+                         "conclusion": res.get("conclusion")})
             self._send(res)
         else:
             self._send({"error": "not found"}, 404)

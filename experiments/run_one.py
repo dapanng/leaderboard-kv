@@ -38,9 +38,20 @@ def dashboard_up():
         return False
 
 
+def open_browser(url):
+    """Show the live leaderboard and the result page without blocking a run."""
+    try:
+        import webbrowser
+        webbrowser.open(url, new=2)
+    except Exception:
+        pass
+
+
 def run_via_dashboard(name):
     t0 = time.time()
     log("INFO", "scenario start name=%s via=dashboard" % name)
+    # Open the live leaderboard first: the ranking moves while the fault runs.
+    open_browser(BASE + "/")
     try:
         res = call("/api/scenario/" + name, {}, timeout=300)
     except Exception as e:
@@ -51,6 +62,8 @@ def run_via_dashboard(name):
         (name, res.get("verdict"), time.time() - t0))
     path = os.path.join(ROOT, "results", name + ".json")
     log("INFO", "result written path=%s" % path)
+    # Open the real result page so the browser shows the measured outcome.
+    open_browser(BASE + "/results.html?name=" + name)
     return res
 
 
@@ -94,6 +107,7 @@ def run(name):
     if dashboard_up():
         return run_via_dashboard(name)
     log("INFO", "dashboard not reachable; starting a temporary cluster instead")
+    log("INFO", "no web page in this mode; run 'python dashboard.py' first to watch the live leaderboard")
     return run_standalone(name)
 
 
