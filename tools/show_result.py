@@ -16,7 +16,7 @@ BRIEF = {
         "title": "1. REPLICA CRASH",
         "lines": [
             "INJECT : kill node3 after 30 healthy writes; write 10 more",
-            "OBSERVE: during crash = +30 / +30 / down",
+            "OBSERVE: during crash = +40 / +40 / down",
             "RECOVER: +40 / +40 / +40 over baseline; md5 checksums equal",
             "EVIDENT: node3 replayed its WAL then caught up on the delta",
             "ANSWER : fast-path availability kept; stale read on dead node",
