@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
-"""Standalone scenario: migration crash. Start dashboard.py first, then run this file."""
+"""Standalone scenario: a new node is migrated halfway and dies.
+
+A brand new node joins the running cluster. Its own disk starts empty, which is
+what a real join looks like; the accumulated leaderboard of the existing
+replicas is never touched.
+"""
 import json
 import os
 import time
-from scenario_lib import base_result, checksums, fmt_logs, get, post, wait_for
+from scenario_lib import (base_result, checksums, fmt_logs, get, pause_ambient,
+                          post, resume_ambient, wait_converged)
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
+
 def scenario_migration_crash(m):
-    m.reset()
     prediction = [
         "新节点按 10 个 key 一批拉取快照，每批写完 WAL 后 fsync 落一份断点",
         "迁移中进程被杀：已迁移的一批保留，重启从断点继续，不重头也不跳批",
@@ -15,6 +22,11 @@ def scenario_migration_crash(m):
     ]
     injections = [{"target": "node4（临时新节点）", "fault": "迁移到约一半时 kill 进程"},
                   {"target": "node4 迁移线程", "fault": "重启后从 migration.json 断点续传"}]
+    # A joining node starts with an empty disk; the existing replicas keep all
+    # their accumulated data.
+    pause_ambient(m)
+    m.reset_node(4)
+    steps = []
     for i in range(80):
         player = "p%d" % (i % 8 + 1)
         shard = i // 8
@@ -22,13 +34,13 @@ def scenario_migration_crash(m):
                                       "type": "incr", "delta": i % 5 + 1})
     time.sleep(1.5)
     src_sum = checksums(m).get("node1")
-    steps = [{"action": "源集群写入 80 次生成待迁移数据", "observed": {
-        "node1_keys": m.status(1).get("keys"), "node1_checksum": src_sum}}]
+    steps.append({"action": "源集群写入 80 次生成待迁移数据", "observed": {
+        "node1_keys": m.status(1).get("keys"), "node1_checksum": src_sum}})
     m.spawn(4, join_from=m.url(1))
     t0 = time.time()
     samples = []
     crash_offset = None
-    deadline = t0 + 20
+    deadline = t0 + 30
     while time.time() < deadline:
         st = m.status(4)
         mig = st.get("migration") or {}
@@ -52,7 +64,7 @@ def scenario_migration_crash(m):
     time.sleep(0.3)
     alive_after_kill = m.alive(4)
     checkpoint = {}
-    ck_path = os.path.join(ROOT, "data", "node4", "migration.json")
+    ck_path = os.path.join(m.data_dir(4), "migration.json")
     if os.path.exists(ck_path):
         try:
             checkpoint = json.load(open(ck_path, encoding="utf-8"))
@@ -61,7 +73,7 @@ def scenario_migration_crash(m):
     steps.append({"action": "kill node4 后读取磁盘断点文件", "observed": {
         "checkpoint": checkpoint, "process_alive": m.alive(4)}})
     m.spawn(4, join_from=m.url(1))
-    deadline = time.time() + 25
+    deadline = time.time() + 30
     while time.time() < deadline:
         st = m.status(4)
         mig = st.get("migration") or {}
@@ -84,7 +96,8 @@ def scenario_migration_crash(m):
                "resumed_from": mig.get("resumed_from"), "final_offset": mig.get("offset"),
                "node4_keys": st_after.get("keys"), "checksum_node1": cs["node1"],
                "checksum_node4": cs["node4"], "checksums_equal": cs["node1"] == cs["node4"],
-               "killed_process_alive_after": alive_after_kill, "resumed": (mig.get("resumed_from") or 0) > 0,
+               "killed_process_alive_after": alive_after_kill,
+               "resumed": (mig.get("resumed_from") or 0) > 0,
                "samples": samples[-30:]}
     guarantees = [
         {"name": "迁移原子性（按批 + 断点 fsync）", "status": "KEPT",
@@ -104,8 +117,14 @@ def scenario_migration_crash(m):
                          % (crash_offset, mig.get("total"), mig.get("resumed_from"),
                             st_after.get("keys"), "一致" if cs["node1"] == cs["node4"] else "不一致"),
                          "PASS" if ok else "WARN", chart, fmt_logs(m, (1, 4)))
+    # The joining node leaves the cluster for good. Its migration thread keeps
+    # pulling snapshots from node1, and a node that is still busy would slow
+    # every later scenario down.
     m.kill(4)
+    time.sleep(0.3)
+    resume_ambient(m)
     return result
+
 
 if __name__ == "__main__":
     import sys

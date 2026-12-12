@@ -4,11 +4,13 @@
 - Manages three node.py child processes (7001-7003) and one-click reset
 - /api/scenario/<name> runs a real scenario and writes results/<name>.json
 - Static pages / and /results.html display real runtime state and results
+
+The cluster is never wiped between scenarios. Every scenario starts from the
+live leaderboard that already exists, injects its fault on top of that state,
+and reports the increment it caused.
 """
 import json
 import os
-import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -17,158 +19,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-PY = sys.executable
-PORTS = {i: 7000 + i for i in (1, 2, 3, 4)}
-PLAYERS = ["p%d" % i for i in range(1, 13)]
+sys.path.insert(0, ROOT)
 
-# Baseline scores for a realistic leaderboard display (p7 is the hot player and ranks first)
-DEMO_TOTALS = {"p7": 9850, "p1": 8420, "p3": 7960, "p12": 7310, "p5": 6890,
-               "p9": 6420, "p2": 5980, "p11": 5540, "p4": 5120, "p8": 4780,
-               "p6": 4310, "p10": 3960}
-DEMO_WEIGHTS = [16, 15, 14, 13, 12, 11, 10, 9]
-
-import scenarios  # noqa: E402  (depends on PLAYERS defined above)
-
-
-class Manager:
-    def __init__(self):
-        self.procs = {}
-        self.lock = threading.RLock()
-
-    def url(self, nid):
-        return "http://127.0.0.1:%d" % PORTS[nid]
-
-    def _cmd(self, nid, join_from=None):
-        peers = ",".join("%d:%d" % (i, PORTS[i]) for i in (1, 2, 3, 4))
-        cmd = [PY, os.path.join(ROOT, "node.py"), "--id", str(nid),
-               "--port", str(PORTS[nid]),
-               "--data", os.path.join(ROOT, "data", "node%d" % nid),
-               "--peers", peers]
-        if join_from:
-            cmd += ["--join-from", join_from]
-        return cmd
-
-    def spawn(self, nid, join_from=None):
-        os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)
-        log = open(os.path.join(ROOT, "logs", "node%d.out" % nid), "a", encoding="utf-8")
-        log.write("\n==== spawn node%d %s ====\n" % (nid, time.strftime("%H:%M:%S")))
-        log.flush()
-        with self.lock:
-            self.procs[nid] = subprocess.Popen(self._cmd(nid, join_from), cwd=ROOT,
-                                               stdout=log, stderr=subprocess.STDOUT)
-        self.wait_health(nid)
-
-    def wait_health(self, nid, timeout=6.0):
-        deadline = time.time() + timeout
-        while time.time() < deadline:
-            try:
-                with urllib.request.urlopen(self.url(nid) + "/health", timeout=0.5) as r:
-                    if json.loads(r.read()).get("ok"):
-                        return True
-            except Exception:
-                time.sleep(0.15)
-        return False
-
-    def alive(self, nid):
-        p = self.procs.get(nid)
-        return p is not None and p.poll() is None
-
-    def kill(self, nid):
-        with self.lock:
-            p = self.procs.get(nid)
-            if p and p.poll() is None:
-                p.kill()
-                try:
-                    p.wait(timeout=3)
-                except Exception:
-                    pass
-            self.procs.pop(nid, None)
-
-    def reset(self):
-        for nid in list(self.procs):
-            self.kill(nid)
-        # Truncate files instead of deleting directories (avoids host safe-delete guard)
-        for nid in (1, 2, 3, 4):
-            ddir = os.path.join(ROOT, "data", "node%d" % nid)
-            os.makedirs(ddir, exist_ok=True)
-            for fn in ("wal.jsonl", "node.log", "migration.json"):
-                fp = os.path.join(ddir, fn)
-                try:
-                    open(fp, "w", encoding="utf-8").close()
-                except OSError:
-                    pass
-            try:
-                open(os.path.join(ROOT, "logs", "node%d.out" % nid), "w",
-                     encoding="utf-8").close()
-            except OSError:
-                pass
-        for nid in (1, 2, 3):
-            self.spawn(nid)
-        time.sleep(0.4)
-        return {"ok": True}
-
-    def seed_demo_scores(self):
-        """Write a stable, realistic leaderboard baseline for display only."""
-        for nid in (1, 2, 3):
-            if not self.alive(nid):
-                self.spawn(nid)
-        for player, total in DEMO_TOTALS.items():
-            for shard, weight in enumerate(DEMO_WEIGHTS):
-                value = int(round(total * weight / 100.0))
-                req = urllib.request.Request(
-                    self.url(1) + "/write", method="POST",
-                    data=json.dumps({"key": "lb:%s:%d" % (player, shard), "type": "set",
-                                     "value": value, "op_id": "demo-%s-%d" % (player, shard)}).encode(),
-                    headers={"Content-Type": "application/json"})
-                try:
-                    urllib.request.urlopen(req, timeout=3).read()
-                except Exception:
-                    pass
-        time.sleep(0.5)
-        return {"ok": True, "players": len(DEMO_TOTALS), "shards": len(DEMO_WEIGHTS)}
-
-    def status(self, nid):
-        try:
-            with urllib.request.urlopen(self.url(nid) + "/admin/status", timeout=1.0) as r:
-                st = json.loads(r.read())
-            st["up"] = True
-            return st
-        except Exception:
-            return {"id": nid, "port": PORTS[nid], "up": False, "keys": 0, "wal_ops": 0,
-                    "lamport": 0, "dupes_ignored": 0, "writes_received": 0, "logs": [],
-                    "faults": {}, "clock_offset": 0, "conflict_mode": "logical",
-                    "ablate_cas_check": False, "migration": {}, "recv_arrivals": []}
-
-    def cluster_status(self):
-        nodes = [self.status(i) for i in (1, 2, 3)]
-        if self.alive(4):
-            nodes.append(self.status(4))
-        leader = next((n for n in nodes[:3] if n["up"]), None)
-        board = []
-        if leader:
-            for p in PLAYERS:
-                try:
-                    with urllib.request.urlopen(self.url(leader["id"]) + "/sum?player=%s&shards=8" % p,
-                                                timeout=0.6) as r:
-                        d = json.loads(r.read())
-                    board.append({"player": p, "sum": d["sum"]})
-                except Exception:
-                    board.append({"player": p, "sum": None})
-        lag = {}
-        for p in ("p7",):
-            for n in nodes[:3]:
-                if n["up"]:
-                    try:
-                        with urllib.request.urlopen(self.url(n["id"]) + "/sum?player=%s&shards=8" % p,
-                                                    timeout=0.6) as r:
-                            lag["node%d" % n["id"]] = json.loads(r.read())["sum"]
-                    except Exception:
-                        pass
-                else:
-                    lag["node%d" % n["id"]] = "down"
-        return {"nodes": nodes, "leaderboard": board, "hot_player_sums": lag,
-                "time": round(time.time(), 2)}
-
+from cluster import HOT_PLAYER, PLAYERS, Manager  # noqa: E402
+import scenarios  # noqa: E402
 
 M = Manager()
 
@@ -205,7 +59,9 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path == "/style.css":
             self._file("style.css", "text/css; charset=utf-8")
         elif u.path == "/api/status":
-            self._send(M.cluster_status())
+            st = M.cluster_status()
+            st["ambient_running"] = M.ambient_running()
+            self._send(st)
         elif u.path == "/api/logs":
             rows = []
             for nid in (1, 2, 3, 4):
@@ -244,7 +100,17 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         body = json.loads(self.rfile.read(length) or b"{}")
         if u.path == "/api/reset":
-            self._send(M.reset())
+            M.ambient_stop()
+            res = M.reset()
+            M.seed_demo_scores()
+            M.ambient_start()
+            self._send(res)
+        elif u.path == "/api/ambient":
+            action = body.get("action", "start")
+            if action == "stop":
+                self._send(M.ambient_stop())
+            else:
+                self._send(M.ambient_start(float(body.get("rate", 0.25))))
         elif u.path == "/api/seed":
             total = 0
             for i in range(24):
@@ -288,11 +154,17 @@ class Handler(BaseHTTPRequestHandler):
             if not fn:
                 self._send({"error": "unknown scenario"}, 404)
                 return
-            res = fn(M)
+            try:
+                res = fn(M)
+            except Exception as e:
+                import traceback
+                self._send({"error": type(e).__name__, "detail": str(e)[:300],
+                            "traceback": traceback.format_exc()[-4000:],
+                            "last_spawn": M.last_spawn}, 500)
+                return
             path = os.path.join(ROOT, "results", name + ".json")
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(res, f, ensure_ascii=False, indent=2)
-            M.seed_demo_scores()
             self._send(res)
         else:
             self._send({"error": "not found"}, 404)
@@ -300,16 +172,31 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)
+    # Only one dashboard may own the cluster. A second instance would start a
+    # second set of nodes on the same ports, and the two would fight over the
+    # data and over the requests, which looks like a cluster that starts and
+    # then dies for no reason.
+    if M.port_owner_pid(0, 9000):
+        print("[ERROR] port 9000 is already in use, another dashboard is running",
+              flush=True)
+        raise SystemExit(1)
     if not any(M.alive(i) for i in (1, 2, 3)):
         for i in (1, 2, 3):
             if not M.alive(i):
                 M.spawn(i)
     M.seed_demo_scores()
+    M.ambient_start()
     srv = ThreadingHTTPServer(("127.0.0.1", 9000), Handler)
     srv.daemon_threads = True
-    print("[INFO] dashboard listening url=http://127.0.0.1:9000")
+    print("[INFO] dashboard listening url=http://127.0.0.1:9000", flush=True)
+    print("[INFO] cluster ready: 3 replicas on 7001-7003, hot player=%s" % HOT_PLAYER, flush=True)
+    print("[INFO] background traffic ON: ordinary players keep scoring between scenarios", flush=True)
     try:
         srv.serve_forever()
+    except KeyboardInterrupt:
+        print("\n[INFO] dashboard stopped, shutting down nodes", flush=True)
     finally:
+        M.ambient_stop()
         for i in (1, 2, 3, 4):
             M.kill(i)
+        print("[INFO] nodes stopped", flush=True)
