@@ -6,7 +6,7 @@ leaderboard and every number reported is the increment it caused.
 """
 import os
 import time
-from scenario_lib import (SHARDS, base_result, checksums, delta_map, ensure_ready,
+from scenario_lib import (SCORE_STEP, SHARDS, base_result, checksums, delta_map, ensure_ready,
                           fmt_logs, leaderboard_total, node_sums, pause_ambient,
                           post, resume_ambient, snapshot, sum_of, wait_converged)
 
@@ -33,7 +33,7 @@ def scenario_partition_dup(m):
     post(m, 1, "/admin/fault", {"faults": {"2": {"drop": True}, "3": {"drop": True}}})
     post(m, 2, "/admin/fault", {"faults": {"1": {"drop": True}}})
     for i in range(12):
-        post(m, 1, "/write", {"key": "%sp7:%d" % (PREFIX, i % SHARDS), "type": "incr", "delta": 1})
+        post(m, 1, "/write", {"key": "%sp7:%d" % (PREFIX, i % SHARDS), "type": "incr", "delta": SCORE_STEP})
     time.sleep(1.2)
     during = node_sums(m, "p7", prefix=PREFIX)
     steps.append({"action": "分区期间 12 次写全部落在 node1，各副本视图", "observed": during})
@@ -60,7 +60,7 @@ def scenario_partition_dup(m):
     dsum = d["sums"]["p7"]
     ddupes = d["stats"]["node2"]["dupes"]
     ok = (all(isinstance(v, (int, float)) for v in dsum.values())
-          and len(set(dsum.values())) == 1 and dsum.get("node1") == 12
+          and len(set(dsum.values())) == 1 and dsum.get("node1") == SCORE_STEP * 12
           and ddupes >= 20)
     metrics = {"scope_prefix": PREFIX, "baseline_sums": base["sums"]["p7"],
                "sums_during_partition": during, "sums_after_dup": final,

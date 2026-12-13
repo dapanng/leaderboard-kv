@@ -12,6 +12,7 @@ from scenario_lib import (SHARDS, base_result, checksums, fmt_logs, pause_ambien
                           post, resume_ambient, sum_of, wait_converged)
 
 PLAYERS = ["p%d" % i for i in range(1, 13)]
+HOT_STEP = 3
 TOTAL = 1200
 HOT = TOTAL // 2
 SINGLE_PREFIX = "hk:single:"
@@ -36,7 +37,7 @@ def run_bench(m, prefix, sharded, workers=24):
         node = shard % 3 + 1
         try:
             post(m, node, "/write",
-                 {"key": "%s%s:%d" % (prefix, player, shard), "type": "incr", "delta": 1},
+                 {"key": "%s%s:%d" % (prefix, player, shard), "type": "incr", "delta": HOT_STEP},
                  timeout=5)
         except Exception:
             errors[0] += 1
@@ -92,7 +93,7 @@ def scenario_hot_key(m):
     max_share_b = max(b["node_share"].values())
     # Both groups have to add exactly the 600 hot writes on top of whatever the
     # leaderboard already held.
-    ok = (a["p7_delta"] == HOT and b["p7_delta"] == HOT
+    ok = (a["p7_delta"] == HOT * HOT_STEP and b["p7_delta"] == HOT * HOT_STEP
           and a["errors"] == b["errors"] == 0
           and max_share_b < max_share_a and len(set(b["checksums"].values())) == 1
           and len(set(a["checksums"].values())) == 1)
@@ -101,7 +102,7 @@ def scenario_hot_key(m):
                "baseline": a, "sharded": b, "speedup": speedup,
                "max_node_share_before": max_share_a, "max_node_share_after": max_share_b,
                "p7_delta_single": a["p7_delta"], "p7_delta_sharded": b["p7_delta"],
-               "correct_sum_both": a["p7_delta"] == HOT and b["p7_delta"] == HOT,
+               "correct_sum_both": a["p7_delta"] == HOT * HOT_STEP and b["p7_delta"] == HOT * HOT_STEP,
                "group_a_checksums_equal": len(set(a["checksums"].values())) == 1,
                "group_b_checksums_equal": len(set(b["checksums"].values())) == 1}
     guarantees = [

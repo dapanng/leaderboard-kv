@@ -6,9 +6,9 @@ already live, and every number it reports is the increment it caused.
 """
 import os
 import time
-from scenario_lib import (SHARDS, base_result, checksums, delta_map, ensure_ready,
-                          fmt_logs, leaderboard_total, node_sums, post, snapshot,
-                          sum_of, wait_converged, wait_for)
+from scenario_lib import (SCORE_STEP, SHARDS, base_result, checksums, delta_map,
+                          ensure_ready, fmt_logs, leaderboard_total, node_sums, post,
+                          snapshot, sum_of, wait_converged, wait_for)
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PREFIX = "s1:"
@@ -30,7 +30,7 @@ def scenario_replica_crash(m):
         # Spread the writes over the replicas that are alive, so the leader
         # keeps confirming writes while node3 is about to die.
         post(m, 1 + (i % 2), "/write",
-             {"key": "%sp7:%d" % (PREFIX, shard), "type": "incr", "delta": 1})
+             {"key": "%sp7:%d" % (PREFIX, shard), "type": "incr", "delta": SCORE_STEP})
     time.sleep(1.2)
     healthy = node_sums(m, "p7", prefix=PREFIX)
     steps.append({"action": "健康期写入 30 次（叠加在既有数据之上）", "observed": {
@@ -42,7 +42,7 @@ def scenario_replica_crash(m):
     steps.append({"action": "kill node3 后读 node3", "observed": {"node3": "connect refused"}})
     for i in range(10):
         post(m, 1 + (i % 2), "/write",
-             {"key": "%sp7:%d" % (PREFIX, i % SHARDS), "type": "incr", "delta": 1})
+             {"key": "%sp7:%d" % (PREFIX, i % SHARDS), "type": "incr", "delta": SCORE_STEP})
     time.sleep(1.0)
     sums_down = node_sums(m, "p7", prefix=PREFIX)
     st1 = m.status(1)
@@ -67,7 +67,7 @@ def scenario_replica_crash(m):
         "node3_sum": sum_of(m, 3, "p7", PREFIX), "checksums": cs,
         "node3_wal_entries": wal_entries, "delta_vs_baseline": dsum}})
     ok = (all(isinstance(v, (int, float)) for v in dsum.values())
-          and len(set(dsum.values())) == 1 and dsum.get("node1") == 40
+          and len(set(dsum.values())) == 1 and dsum.get("node1") == SCORE_STEP * 40
           and len(set(cs.values())) == 1)
     metrics = {"scope_prefix": PREFIX, "baseline_sums": base["sums"]["p7"],
                "writes_before_crash": 30, "writes_during_crash": 10,

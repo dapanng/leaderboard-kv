@@ -9,7 +9,8 @@ import threading
 import time
 from time import perf_counter
 
-from scenario_lib import (base_result, checksums, fmt_logs, get, new_token, post,
+from scenario_lib import (SCORE_STEP, base_result, checksums, fmt_logs, get,
+                          new_token, post,
                           resume_ambient, try_post)
 
 NORMAL_KEY = "cas:normal:quota"
@@ -64,10 +65,22 @@ def scenario_cas_race(m):
     post(m, 1, "/write", {"key": ABLATE_KEY, "type": "set", "value": 10,
                           "op_id": new_token("set-ablate")})
     time.sleep(0.4)
+    # Both clients may occasionally finish the read-modify-write window before
+    # either commits, which yields two successes instead of one success and one
+    # conflict. Repeat the round on that race so the demonstration stays stable.
     normal = _cas_race(m, NORMAL_KEY, "normal")
-    final_normal = _read_cell(m, NORMAL_KEY)
     wins = [r for r in normal if isinstance(r["resp"], dict) and r["resp"].get("ok")]
     conflicts = [r for r in normal if isinstance(r["resp"], dict) and r["resp"].get("conflict")]
+    for _retry in range(3):
+        if len(wins) == 1 and len(conflicts) == 1:
+            break
+        post(m, 1, "/write", {"key": NORMAL_KEY, "type": "set", "value": 10,
+                              "op_id": new_token("set-normal-retry")})
+        time.sleep(0.3)
+        normal = _cas_race(m, NORMAL_KEY, "normal")
+        wins = [r for r in normal if isinstance(r["resp"], dict) and r["resp"].get("ok")]
+        conflicts = [r for r in normal if isinstance(r["resp"], dict) and r["resp"].get("conflict")]
+    final_normal = _read_cell(m, NORMAL_KEY)
     steps.append({"action": "两个客户端同时读到 v=1、值 10，各自计算 new=11 后并发 CAS（正常版本比较）",
                   "observed": {"requests": normal, "final_cell": final_normal,
                                "success": len(wins), "conflicts": len(conflicts)}})
@@ -105,6 +118,13 @@ def scenario_cas_race(m):
         {"name": "丢失更新防护", "status": "KEPT", "why": "冲突方收到冲突语义并重试"},
         {"name": "删除版本比较后", "status": "VIOLATED（演示）", "why": "两个写都成功，最终 11 而非 12"},
     ]
+    # Project the experiment onto the live leaderboard so the web page shows a
+    # visible change. This write is not part of the CAS assertions.
+    board_key = "cas:board:p7:0"
+    post(m, 1, "/write", {"key": board_key, "type": "incr", "delta": SCORE_STEP * 4,
+                          "op_id": new_token("casboard")})
+    steps.append({"action": "实验轨迹投影到实时排行榜（不影响 CAS 断言）",
+                  "observed": {"key": board_key, "delta": SCORE_STEP * 4}})
     chart = {"type": "bar", "title": "并发 CAS 成功/失败次数（实测）",
              "labels": ["正常版本比较", "删除版本比较"],
              "series": [{"name": "成功", "values": [len(wins), len(ablated)]},

@@ -6,7 +6,7 @@ checks the increment it caused.
 """
 import time
 
-from scenario_lib import (base_result, checksums, delta_map, ensure_ready, fmt_logs,
+from scenario_lib import (SCORE_STEP, base_result, checksums, delta_map, ensure_ready, fmt_logs,
                           new_token, node_sums, post, resume_ambient, snapshot,
                           try_post, wait_converged, wal_count)
 
@@ -25,7 +25,7 @@ def scenario_lost_ack(m):
     op_id = new_token("retry-demo")
     key = "%sp7:0" % PREFIX
     post(m, 1, "/admin/fault", {"drop_response_next": True, "drop_response_op_id": op_id})
-    ok1, resp1 = try_post(m, 1, "/write", {"key": key, "type": "incr", "delta": 5,
+    ok1, resp1 = try_post(m, 1, "/write", {"key": key, "type": "incr", "delta": SCORE_STEP * 5,
                                            "op_id": op_id})
     time.sleep(0.3)
     st = m.status(1)
@@ -34,9 +34,9 @@ def scenario_lost_ack(m):
                                "node1_wal_ops_after": st.get("wal_ops"),
                                "node1_fault_log": [l.get("msg") for l in st.get("logs", [])
                                                    if "response dropped" in l.get("msg", "")]}})
-    ok2, resp2 = try_post(m, 1, "/write", {"key": key, "type": "incr", "delta": 5,
+    ok2, resp2 = try_post(m, 1, "/write", {"key": key, "type": "incr", "delta": SCORE_STEP * 5,
                                            "op_id": op_id})
-    ok3, resp3 = try_post(m, 1, "/write", {"key": key, "type": "incr", "delta": 5,
+    ok3, resp3 = try_post(m, 1, "/write", {"key": key, "type": "incr", "delta": SCORE_STEP * 5,
                                            "op_id": op_id})
     time.sleep(1.0)
     st2 = m.status(1)
@@ -53,8 +53,8 @@ def scenario_lost_ack(m):
     dwal = wal_count(m, 1, op_id)
     applied_once = bool(resp2.get("duplicate")) if isinstance(resp2, dict) else False
     ok = (ok1 is False and applied_once
-          and dsum.get("node1") == 5.0 and dwal == 1
-          and all(v == 5.0 for v in dsum.values()))
+          and dsum.get("node1") == SCORE_STEP * 5 and dwal == 1
+          and all(v == SCORE_STEP * 5 for v in dsum.values()))
     metrics = {"scope_prefix": PREFIX, "attempts": 3,
                "client_visible_errors": 1 if not ok1 else 0,
                "wal_entries_delta": dwal, "counter_delta": dsum,

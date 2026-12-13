@@ -8,7 +8,7 @@ replicas is never touched.
 import json
 import os
 import time
-from scenario_lib import (base_result, checksums, fmt_logs, get, pause_ambient,
+from scenario_lib import (SCORE_STEP, base_result, checksums, fmt_logs, get, pause_ambient,
                           post, resume_ambient, wait_converged)
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -31,7 +31,7 @@ def scenario_migration_crash(m):
         player = "p%d" % (i % 8 + 1)
         shard = i // 8
         post(m, i % 3 + 1, "/write", {"key": "lb:%s:%d" % (player, shard),
-                                      "type": "incr", "delta": i % 5 + 1})
+                                      "type": "incr", "delta": (i % 5 + 1) * SCORE_STEP})
     time.sleep(1.5)
     src_sum = checksums(m).get("node1")
     steps.append({"action": "源集群写入 80 次生成待迁移数据", "observed": {

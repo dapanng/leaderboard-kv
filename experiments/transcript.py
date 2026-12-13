@@ -58,7 +58,9 @@ def _build_replica_crash(m):
     return [
         "INJECT : kill node3 after %s healthy writes; write %s more" %
         (_n(m["writes_before_crash"]), _n(m["writes_during_crash"])),
-        "OBSERVE: during crash = %s (node3 is down)" % _triple(m["sums_after_crash"]),
+        "OBSERVE: during crash = %s over baseline (node3 is down)" %
+        _triple({k: (v - m["baseline_sums"].get(k, 0)) if isinstance(v, (int, float))
+                 else v for k, v in m["sums_after_crash"].items()}),
         "RECOVER: %s over baseline; md5 checksums equal = %s" %
         (_triple(m["delta_sums"]), _n(m["checksums_equal"])),
         "EVIDENT: node3 WAL entries = %s; replayed its WAL, then caught up" %

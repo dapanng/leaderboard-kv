@@ -19,6 +19,11 @@ SHARDS = 8
 DEFAULT_NODES = (1, 2, 3)
 HOT_PLAYER = "p7"
 
+# Points added by one leaderboard write. Scenarios use a step large enough that
+# a single experiment moves a score by hundreds or thousands, while the base
+# totals stay in the ten-thousands range. Every run builds on the previous one.
+SCORE_STEP = 50
+
 _tokens = {"n": 0}
 _token_lock = threading.Lock()
 

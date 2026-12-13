@@ -6,7 +6,7 @@ the increment the scenario caused.
 """
 import os
 import time
-from scenario_lib import (SHARDS, base_result, checksums, delta_map, ensure_ready,
+from scenario_lib import (SCORE_STEP, SHARDS, base_result, checksums, delta_map, ensure_ready,
                           fmt_logs, leaderboard_total, node_sums, post, resume_ambient,
                           snapshot, sum_of, wait_converged)
 
@@ -30,7 +30,7 @@ def scenario_delayed_reorder(m):
     lb_before = leaderboard_total(m)
     post(m, 1, "/admin/fault", {"faults": {"2": {"delay_ms": 10000, "jitter_ms": 3000}}})
     for i in range(12):
-        post(m, 1, "/write", {"key": "%sp7:%d" % (PREFIX, i % SHARDS), "type": "incr", "delta": 1})
+        post(m, 1, "/write", {"key": "%sp7:%d" % (PREFIX, i % SHARDS), "type": "incr", "delta": SCORE_STEP})
     time.sleep(1.2)
     lag = node_sums(m, "p7", prefix=PREFIX)
     stale = sum_of(m, 2, "p7", PREFIX)
@@ -59,7 +59,7 @@ def scenario_delayed_reorder(m):
     d = delta_map(base, after)
     dsum = d["sums"]["p7"]
     ok = (all(isinstance(v, (int, float)) for v in dsum.values())
-          and len(set(dsum.values())) == 1 and dsum.get("node1") == 12
+          and len(set(dsum.values())) == 1 and dsum.get("node1") == SCORE_STEP * 12
           and inversions >= 5)
     metrics = {"scope_prefix": PREFIX, "baseline_sums": base["sums"]["p7"],
                "delay_ms": 10000, "jitter_ms": 3000, "sums_during_delay": lag,

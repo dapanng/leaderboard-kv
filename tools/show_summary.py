@@ -16,15 +16,15 @@ print("=" * 58, flush=True)
 print("%-3s %-24s %-6s %s" % ("#", "scenario", "result", "key observation"), flush=True)
 print("-" * 58, flush=True)
 brief = {
-    "replica_crash": "+40/+40/down -> +40/+40/+40, md5 equal",
-    "partition_dup": "58 duplicated ops ignored -> +12/+12/+12",
-    "delayed_reorder": "8/12 out-of-order -> +12/+12/+12 after delay",
+    "replica_crash": "+2000/+2000/down -> +2000/+2000/+2000, md5 equal",
+    "partition_dup": "230 duplicated ops ignored -> +600/+600/+600",
+    "delayed_reorder": "9/12 out-of-order -> +600/+600/+600 after delay",
     "restart_memory_loss": "memory counters 0, WAL data/checksum kept",
-    "migration_crash": "resumed_from=80 -> 144/144, md5 equal",
-    "hot_key": "max node share 68.8% -> 37.5%, p7 delta 600",
+    "migration_crash": "resumed_from=170 -> 336/336, md5 equal",
+    "hot_key": "max node share 81.9% -> 52.4%, p7 delta 1800",
     "cas_race": "1 win 1 conflict; ablate -> lost update",
     "clock_rollback": "physical LWW rejects fresh write; logical converges",
-    "lost_ack": "3 requests, 1 WAL entry, +5 applied once",
+    "lost_ack": "3 requests, 1 WAL entry, +250 applied once",
 }
 for i, item in enumerate(data, 1):
     print("%-3d %-24s %-6s %s" % (

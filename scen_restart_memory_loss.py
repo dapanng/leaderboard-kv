@@ -6,7 +6,7 @@ the live leaderboard and every number reported is an increment.
 """
 import os
 import time
-from scenario_lib import (SHARDS, base_result, checksums, delta_map, ensure_ready,
+from scenario_lib import (SCORE_STEP, SHARDS, base_result, checksums, delta_map, ensure_ready,
                           fmt_logs, leaderboard_total, new_token, node_sums, post,
                           resume_ambient, snapshot, sum_of, wait_converged, wait_for)
 
@@ -32,9 +32,9 @@ def scenario_restart_memory_loss(m):
         op_id = "%s-%d" % (token, i)
         key = "%sp7:%d" % (PREFIX, (i + 2) % SHARDS)
         writes.append((op_id, key))
-        post(m, 2, "/write", {"key": key, "type": "incr", "delta": 1, "op_id": op_id})
+        post(m, 2, "/write", {"key": key, "type": "incr", "delta": SCORE_STEP, "op_id": op_id})
     for i in range(12):
-        post(m, 1, "/write", {"key": "%sp7:%d" % (PREFIX, i % SHARDS), "type": "incr", "delta": 1})
+        post(m, 1, "/write", {"key": "%sp7:%d" % (PREFIX, i % SHARDS), "type": "incr", "delta": SCORE_STEP})
     time.sleep(1.2)
     post(m, 1, "/admin/fault", {"faults": {"2": {"dup": 3}}})
     post(m, 1, "/admin/resend?prefix=%s" % PREFIX, {})
@@ -69,7 +69,7 @@ def scenario_restart_memory_loss(m):
         "persistent": after_persistent, "volatile": after_volatile,
         "sums": node_sums(m, "p7", prefix=PREFIX), "checksums": checksums(m, prefix=PREFIX)}})
     op_id, key = writes[0]
-    retry = post(m, 2, "/write", {"key": key, "type": "incr", "delta": 1, "op_id": op_id})
+    retry = post(m, 2, "/write", {"key": key, "type": "incr", "delta": SCORE_STEP, "op_id": op_id})
     steps.append({"action": "用重启前的 op_id 在 node2 重放一次写", "observed": {
         "op_id": op_id, "response": retry, "p7_sum_after": sum_of(m, 2, "p7", PREFIX),
         "说明": "命中 WAL 回放重建的 applied 表，不应再 +1"}})

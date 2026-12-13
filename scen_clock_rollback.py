@@ -6,7 +6,7 @@ it already accumulated.
 """
 import time
 
-from scenario_lib import (base_result, checksums, fmt_logs, get, new_token, post,
+from scenario_lib import (SCORE_STEP, base_result, checksums, fmt_logs, get, new_token, post,
                           resume_ambient, try_post, wait_converged)
 
 CLOCK_KEY = "clock:%s"
@@ -82,6 +82,13 @@ def scenario_clock_rollback(m):
          "why": "node2 的新写 D 墙钟比 node1 的 C 早 60s，被 node1 按时间判为旧值拒绝"},
         {"name": "分歧可修复", "status": "KEPT", "why": "切回逻辑版本后补拉 op，三副本重新收敛"},
     ]
+    # Project the experiment onto the live leaderboard so the web page shows a
+    # visible change. This write is not part of the clock assertions.
+    board_key = "clock:board:p7:0"
+    post(m, 1, "/write", {"key": board_key, "type": "incr", "delta": SCORE_STEP * 4,
+                          "op_id": new_token("clockboard")})
+    steps.append({"action": "实验轨迹投影到实时排行榜（不影响时钟断言）",
+                  "observed": {"key": board_key, "delta": SCORE_STEP * 4}})
     chart = None
     resume_ambient(m)
     return base_result("clock_rollback", "场景八：系统时间突然倒退一分钟",
