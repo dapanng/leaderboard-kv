@@ -26,10 +26,34 @@ import scenarios  # noqa: E402
 
 M = Manager()
 
+
+def compact_result(res):
+    """Keep the readable part of a result for the polling status page.
+
+    The full result stays in results/<name>.json and on the results page. The
+    status poll only needs the verdict, the observations, guarantees and a few
+    log lines, so big payloads such as migration samples are left out.
+    """
+    if not isinstance(res, dict):
+        return None
+    metrics = res.get("metrics") or {}
+    metrics = {k: v for k, v in metrics.items() if k != "samples"}
+    out = {"prediction": res.get("prediction") or [],
+           "injections": res.get("injections") or [],
+           "steps": res.get("steps") or [],
+           "metrics": metrics,
+           "guarantees": res.get("guarantees") or [],
+           "conclusion": res.get("conclusion"),
+           "verdict": res.get("verdict"),
+           "chart": res.get("chart"),
+           "logs": (res.get("logs") or [])[-8:]}
+    return out
+
+
 # The web page shows which experiment is currently running and what it last
 # concluded, so a recording can follow the live leaderboard and the verdict.
 LIVE = {"name": None, "title": None, "state": "idle", "verdict": None,
-        "conclusion": None, "started": None}
+        "conclusion": None, "started": None, "result": None}
 TITLES = {
     "replica_crash": "实验一：副本突然宕机",
     "partition_dup": "实验二：双向分区 + 消息重复",
@@ -173,12 +197,14 @@ class Handler(BaseHTTPRequestHandler):
                 return
             LIVE.update({"name": name, "title": TITLES.get(name, name),
                          "state": "running", "verdict": None,
-                         "conclusion": None, "started": time.time()})
+                         "conclusion": None, "started": time.time(),
+                         "result": None})
             try:
                 res = fn(M)
             except Exception as e:
                 import traceback
-                LIVE.update({"state": "error", "verdict": "ERROR", "conclusion": str(e)[:200]})
+                LIVE.update({"state": "error", "verdict": "ERROR",
+                             "conclusion": str(e)[:200], "result": None})
                 self._send({"error": type(e).__name__, "detail": str(e)[:300],
                             "traceback": traceback.format_exc()[-4000:],
                             "last_spawn": M.last_spawn}, 500)
@@ -187,7 +213,8 @@ class Handler(BaseHTTPRequestHandler):
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(res, f, ensure_ascii=False, indent=2)
             LIVE.update({"state": "done", "verdict": res.get("verdict"),
-                         "conclusion": res.get("conclusion")})
+                         "conclusion": res.get("conclusion"),
+                         "result": compact_result(res)})
             self._send(res)
         else:
             self._send({"error": "not found"}, 404)
@@ -214,6 +241,20 @@ if __name__ == "__main__":
     print("[INFO] dashboard listening url=http://127.0.0.1:9000", flush=True)
     print("[INFO] cluster ready: 3 replicas on 7001-7003, hot player=%s" % HOT_PLAYER, flush=True)
     print("[INFO] background traffic ON: ordinary players keep scoring between scenarios", flush=True)
+    # Open the dashboard once at startup. Scenario runs never call the browser
+    # again: the page polls /api/status and updates its own regions in place.
+    # LB_NO_BROWSER is only for automated checks and does not change the normal
+    # command line.
+    if os.environ.get("LB_NO_BROWSER") != "1":
+        def open_once():
+            time.sleep(0.6)
+            try:
+                import webbrowser
+                webbrowser.open("http://127.0.0.1:9000/", new=0)
+            except Exception:
+                pass
+        threading.Thread(target=open_once, daemon=True).start()
+        print("[INFO] browser opened once; later scenarios update the same page", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
