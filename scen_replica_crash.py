@@ -84,7 +84,7 @@ def scenario_replica_crash(m):
         {"name": "副本读一致性", "status": "DEGRADED", "why": "宕机副本不可读；存活副本读完整"},
         {"name": "最终一致性", "status": "KEPT", "why": "重启回放 + 补拉后校验和一致"},
     ]
-    chart = {"type": "bar", "title": "本场景带来的三副本增量（基线之上 +40）",
+    chart = {"type": "bar", "title": "本场景带来的三副本增量（基线之上 +%d）" % (SCORE_STEP * 40),
              "labels": ["node1", "node2", "node3"],
              "series": [{"name": "基线总分", "values": [base["sums"]["p7"].get("node1"),
                                                          base["sums"]["p7"].get("node2"),

@@ -20,7 +20,7 @@ def scenario_delayed_reorder(m):
     prediction = [
         "链路正常但 node1→node2 每条复制延迟 10s + 抖动 3s，node2 短时间内读到旧值",
         "抖动使消息乱序到达；incr 可交换，set 用 (version, writer) 拒绝旧版本",
-        "延迟到齐后 node2 追平 node1/node3，三副本增量都是 12",
+        "延迟到齐后 node2 追平 node1/node3，三副本增量都是 %d" % (SCORE_STEP * 12),
     ]
     injections = [
         {"target": "node1 -> node2", "fault": "delay_ms=10000, jitter_ms=3000（无 drop/dup）"},
@@ -73,7 +73,7 @@ def scenario_delayed_reorder(m):
         {"name": "顺序无关的求和收敛", "status": "KEPT", "why": "incr 可交换，乱序到达不改变最终和"},
         {"name": "版本新旧的判定", "status": "KEPT", "why": "set 用 (version, writer) 拒绝旧值，不依赖到达顺序"},
         {"name": "最终一致性", "status": "KEPT" if ok else "VIOLATED",
-         "why": "延迟到齐后三副本增量都是 12"},
+         "why": "延迟到齐后三副本增量都是 %d" % (SCORE_STEP * 12)},
     ]
     chart = {"type": "bar", "title": "延迟乱序实验：延迟窗口内 vs 到齐后",
              "labels": ["node1", "node2", "node3"],

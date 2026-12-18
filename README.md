@@ -6,9 +6,8 @@ GitHub：<https://github.com/dapanng/leaderboard-kv>
 3 个对等副本、异步复制、8 分片热 key、WAL(fsync)、幂等重试、2/3 quorum 安全路径、CAS、迁移断点续传；  
 配套真实故障注入平台与 **9 个**可复现场景，严格按课程图片列出的 9 个 topic 顺序排列。
 
-![真实仪表盘截图](screenshots/crops/01_index.png)
-
-> 截图来自本机 Chrome 对 `http://127.0.0.1:9000` 的真实页面截屏；结果数据来自 `results/*.json`，无 mock、无手工填值。
+> 本仓库只托管代码（节点、编排、场景脚本、前端、实验运行脚本）；实验报告、PPT、截图、视频等交付物保存在本地，不随仓库上传。
+> 运行任一场景后，真实结果写入 `results/<scenario>.json`，浏览器首页原地刷新即可看到，无 mock、无手工填值。
 
 ## 快速开始
 
@@ -49,15 +48,9 @@ python scen_hot_key.py              # 终端 2：直接运行场景文件
 场景写在隔离前缀上以保证增量可测，首页看到的榜单跳动是同一批写入的实时投影，
 不影响任何实验结果。若未启动 dashboard，脚本会自建临时集群并在终端提示"无网页"。
 
-完整录制步骤见 `docs/录制指南.md`。
+一次完整演示只需两个终端：终端 1 保持 `python dashboard.py` 运行，终端 2 依次运行 `scen_*.py`；浏览器首页会原地刷新，不需要重开页面。
 
-重新生成交付物（PPT / Word / 截图）需要额外依赖：
-
-```bash
-pip install -r requirements.txt
-python tools/build_ppt.py                # slides/Leaderboard-KV-报告.pptx（18 页）
-python tools/build_report_docx.py        # docs/Leaderboard-KV-实验报告.docx
-```
+核心实验与结果页只依赖 Python 标准库；`requirements.txt` 里列出的 `python-docx` / `python-pptx` / `Pillow` 仅用于本地生成报告、PPT 与截图，不参与实验运行。
 
 ## 目录
 
@@ -77,13 +70,15 @@ scen_clock_rollback.py   场景八：系统时间突然倒退一分钟
 scen_lost_ack.py         场景九：磁盘写成功但响应在途中丢失
 experiments/run_all.py   一键跑全部场景
 experiments/run_one.py   单独跑一个场景（dashboard 不可用时自动拉临时集群）
+experiments/logutil.py   终端日志格式
+experiments/transcript.py 把结果 JSON 转成终端文字
 web/                     排行榜展示页（纯前端，只展示排行榜）
-results/                 9 份真实结果 JSON + summary
-screenshots/             真实截图（终端 / VS Code / Chrome headless）及幻灯片裁图
-slides/                  17 页报告 PPT（含演讲者备注）
-docs/                    实验报告（md/docx/pdf）、演讲稿、典型问题回答
-tools/                   PPT/DOCX 生成脚本
+tools/show_result.py     在终端打印某个场景的结果（ASCII 摘要）
+tools/show_summary.py    在终端打印九个场景的总览
+results/                 运行时生成：每个场景的结果 JSON（不在仓库内，运行后自动创建）
 ```
+
+> `data/`、`logs/`、`results/` 都在 `.gitignore` 中，由程序运行时自动创建。
 
 ## 设计概要
 
@@ -96,15 +91,15 @@ tools/                   PPT/DOCX 生成脚本
 
 ### 版本与去重
 
-- 每个写带 `(version, writer)`；version 为节点本地 Lamport 风格自增，同版本用 writer 破平（`node.py:104`）；
-- `set` 只接受更新版本；`incr` 可交换，配合 `op_id` 去重，重复/乱序不改变求和结果（`node.py:112`）；
+- 每个写带 `(version, writer)`；version 为节点本地 Lamport 风格自增，logical 模式比 `(version, writer)`、physical 模式比 `(ts, writer)`，同版本用 writer 破平（`node.py:122`）；
+- `set` 只接受更新版本；`incr` 可交换，配合 `op_id` 去重，重复/乱序不改变求和结果（`node.py:127` `_apply_op`，去重查表在 `node.py:130`）；
 - 本地写与副本收到的复制 op 都写各自 WAL，重启可回放并重建 `applied` 去重表；
 - 分区/时钟修复用 `POST /admin/resend` 对比对端 oplog，只重推缺失 op。
 
 ### 热点分片与 CAS
 
 - `lb:p7` 拆成 `lb:p7:0..7` 八个分片，写按 `shard % 3` 分摊到 3 个副本；读排行对 8 个分片求和；
-- 安全 key 的 CAS 在锁内二次比较版本后提交（`node.py:431`）；删除该比较可复现丢失更新。
+- 安全 key 的 CAS 在锁内二次比较版本后提交（`node.py:614`）；删除该比较可复现丢失更新。
 
 ### 故障注入原语
 
@@ -154,14 +149,11 @@ tools/                   PPT/DOCX 生成脚本
 | GET  | `/snapshot?offset=&limit=` | 迁移快照分页                               |
 | POST | `/admin/migrate`           | 新节点启动迁移（`source` URL）                |
 
-## 交付物
+## 仓库范围与本地交付物
 
-- `docs/实验报告.md` / `docs/Leaderboard-KV-实验报告.docx` / `.pdf`：完整报告（真实数据 + 踩坑记录 + 截图）
-- `slides/Leaderboard-KV-报告.pptx`：18 页，简洁可爱风（奶油底色 + 马卡龙配色 + 大圆角）+ 详细可照读文字 + 真实终端/VS Code 截图 + 演讲者备注
-- `slides/Leaderboard-KV-详细版.pptx`：26 页详细版（本地保留，内嵌 5:06 演示视频，因 GitHub 单文件 100MB 限制未随仓库上传；截图已替换为真实终端截图）
-- `docs/演讲稿.md`：逐页讲稿
-- `docs/典型问题回答.md`：课程六问 + 逐页预期追问
-- `results/`、`screenshots/`：可复核的原始结果与真实截屏
+- **本仓库只包含代码**：`node.py`、`cluster.py`、`dashboard.py`、`scenario_lib.py`、`scenarios.py`、`scen_*.py`、`experiments/`、`web/`、`tools/show_result.py`、`tools/show_summary.py`、`README.md`、`requirements.txt`、`.gitignore`。
+- 提交用报告（DOCX/PDF、含 11 张分列时空图）、PPT、演示视频、截图、讲解讲义等**非代码交付物保存在本地，不上传到 GitHub**。
+- 本仓库的 `results/` 目录由脚本运行时自动创建；本地生成报告用的数字来自本地 `results/*.json`（未入库）。
 
 ## 说明与限制
 

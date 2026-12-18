@@ -63,7 +63,7 @@ def scenario_lost_ack(m):
     guarantees = [
         {"name": "持久性（磁盘已写）", "status": "KEPT", "why": "WAL fsync 先于响应，崩溃/丢响应不丢数据"},
         {"name": "幂等重试", "status": "KEPT" if applied_once else "VIOLATED",
-         "why": "同一 op_id 第二次请求命中 applied 缓存，不再 +5"},
+         "why": "同一 op_id 第二次请求命中 applied 缓存，不再 +%d" % (SCORE_STEP * 5)},
         {"name": "客户端语义", "status": "DEGRADED",
          "why": "第一次请求得到连接级错误：成功与否不确定，必须带幂等键重试"},
     ]
@@ -75,8 +75,8 @@ def scenario_lost_ack(m):
                        prediction, injections, steps, metrics, guarantees,
                        "第一次请求连接被断开，但 node1 已把该 op_id fsync 进 WAL %d 次；"
                        "用同一 op_id 重试两次均返回 duplicate，"
-                       "计数只 +5 一次，三副本增量均为 5"
-                       % dwal,
+                       "计数只 +%d 一次，三副本增量均为 %s"
+                       % (dwal, SCORE_STEP * 5, dsum.get("node1")),
                        "PASS" if ok else "WARN", chart, fmt_logs(m, (1,)))
 
 

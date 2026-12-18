@@ -73,7 +73,7 @@ def scenario_partition_dup(m):
         {"name": "分区期间可用性（少数派继续写）", "status": "KEPT",
          "why": "node1 本地可用，进入 deferred 修复而不是阻塞"},
         {"name": "幂等性", "status": "KEPT", "why": "op_id 去重，每条消息 3 份只应用一次"},
-        {"name": "重复消息的求和收敛", "status": "KEPT", "why": "incr 可交换，重复被去重，最终三副本增量都是 12"},
+        {"name": "重复消息的求和收敛", "status": "KEPT", "why": "incr 可交换，重复被去重，最终三副本增量都是 %d" % (SCORE_STEP * 12)},
         {"name": "分区期间强一致", "status": "VIOLATED（预期内）", "why": "两端副本分歧；场景声明允许短时旧读"},
         {"name": "最终一致性", "status": "KEPT" if ok else "VIOLATED",
          "why": "补发后三副本总分 %s" % (final,)},

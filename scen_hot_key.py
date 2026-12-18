@@ -107,7 +107,7 @@ def scenario_hot_key(m):
                "group_b_checksums_equal": len(set(b["checksums"].values())) == 1}
     guarantees = [
         {"name": "计数正确性（不丢不重）", "status": "KEPT",
-         "why": "两种模式 p7 增量都等于 600 次热点写；分片读聚合正确"},
+         "why": "两种模式 p7 增量都等于 %d 分（%d 次热点写 × 每次 +%d）；分片读聚合正确" % (HOT * HOT_STEP, HOT, HOT_STEP)},
         {"name": "热点打散", "status": "KEPT" if max_share_b < max_share_a else "VIOLATED",
          "why": "单节点写占比从 %.1f%% 降到 %.1f%%" % (max_share_a, max_share_b)},
         {"name": "吞吐", "status": "KEPT" if speedup > 1 else "DEGRADED",
@@ -128,7 +128,7 @@ def scenario_hot_key(m):
                        "50%% 流量集中到 p7：单分片时 node1 承担 %.1f%% 的写、吞吐 %.1f ops/s；"
                        "8 分片后最大节点占比 %.1f%%、吞吐 %.1f ops/s（%.2fx），"
                        "p7 增量两种模式都准确等于 %d"
-                       % (max_share_a, a["ops_per_sec"], max_share_b, b["ops_per_sec"], speedup, HOT),
+                       % (max_share_a, a["ops_per_sec"], max_share_b, b["ops_per_sec"], speedup, HOT * HOT_STEP),
                        "PASS" if ok else "WARN", chart, fmt_logs(m))
 
 

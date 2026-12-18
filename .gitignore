@@ -4,8 +4,15 @@ data/
 logs/
 data_standalone/
 logs_standalone/
-slides/preview/
 
-# GitHub 100MB 单文件限制：大体积视频与内嵌视频的详细版 PPT 保留在本地，不上传
+# 本仓库只托管代码：运行期数据与非代码交付物（报告/PPT/截图/结果/视频/临时预览）留在本地，不入库
+docs/
+screenshots/
+slides/
+results/
+.tmp_preview/
 *.mp4
-slides/Leaderboard-KV-详细版.pptx
+*.pptx
+*.docx
+*.pdf
+*.bak
