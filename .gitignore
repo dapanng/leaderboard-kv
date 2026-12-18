@@ -16,3 +16,8 @@ results/
 *.docx
 *.pdf
 *.bak
+
+# 交付物生成脚本只保留在本地（结果打印 helper 除外）
+tools/*
+!tools/show_result.py
+!tools/show_summary.py
